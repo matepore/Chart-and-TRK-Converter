@@ -37,8 +37,7 @@ func Write(w io.Writer, source *chart.Chart, options Options) error {
 	if source == nil { return ErrNilChart }
 	if source.Resolution <= 0 { return ErrInvalidResolution }
 	if len(source.Tempos) == 0 { return ErrNoTempos }
-	offsetSeconds := source.AudioOffsetSeconds
-	if options.OffsetSeconds != 0 { offsetSeconds = options.OffsetSeconds }
+	offsetSeconds := options.OffsetSeconds
 	if math.IsNaN(offsetSeconds) || math.IsInf(offsetSeconds, 0) { return ErrInvalidOffset }
 	for field, value := range map[string]string{"Name": options.Name, "Artist": options.Artist, "Charter": options.Charter} {
 		if strings.ContainsAny(value, "\r\n") { return fmt.Errorf("%w: %s", ErrInvalidMetadata, field) }
