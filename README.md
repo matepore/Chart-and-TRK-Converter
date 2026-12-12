@@ -4,7 +4,7 @@ A standalone Windows tool to convert Chiptune Champion `.trk` files into Clone H
 
 ## Project status
 
-**Research and format analysis.** The project is currently documenting the Chiptune Champion track format and validating the timing conversion before implementation.
+**Initial implementation.** The project has a Go-based reader for Chiptune Champion serialization version 601 and a tempo-map foundation. The next milestone is validation against the supplied sample tracks, followed by the Clone Hero `.chart` writer.
 
 ## Planned features
 
@@ -16,22 +16,27 @@ A standalone Windows tool to convert Chiptune Champion `.trk` files into Clone H
 
 ## Development
 
-The converter is planned in Go. The initial implementation will prioritize a well-tested format reader and timing conversion before adding a user interface.
+The converter is written in Go. The initial implementation prioritizes a well-tested format reader and timing conversion before adding a user interface.
+
+Run the tests:
+
+```sh
+go test ./...
+```
+
+Compile all packages on Windows:
+
+```sh
+go build ./...
+```
+
+There is not yet an executable entry point under `cmd/`; the standalone application build will be added after the conversion pipeline is implemented.
 
 ## Documentation
 
+- [Project context and handoff notes](Project_Context.md)
 - [TRK format research](docs/TRK_FORMAT.md)
 
 ## Disclaimer
 
 Chiptune Champion and Clone Hero are trademarks of their respective owners. This is an independent conversion utility and is not affiliated with or endorsed by them.
-
-
-## Current implementation
-
-- [x] Version 601 `.trk` grid reader (INI container, note grids, BPM grid, and editor offset).
-- [x] Tempo map to Clone Hero tick conversion foundation.
-- [ ] Clone Hero `.chart` writer.
-- [ ] End-to-end timing and offset validation in Clone Hero.
-
-The reader currently accepts serialization version 601 and validates grid dimensions, cell types, note fields, and BPM marker ordering. Other serialization versions are intentionally rejected until their layouts are understood.

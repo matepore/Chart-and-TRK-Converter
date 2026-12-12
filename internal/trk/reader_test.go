@@ -111,3 +111,27 @@ func TestDecodeGridRejectsUnsupportedCellTagAndVersion(t *testing.T) {
 		})
 	}
 }
+
+func TestDecodeNotesPreservesUnsortedSourceColumns(t *testing.T) {
+	grid := &grid{
+		version: SupportedVersion,
+		width:   3,
+		height:  4,
+		cells: []float64{
+			-1, -1, -1, -1, // Sentinel column.
+			2.0, 1, 0, 0, // First serialized note.
+			1.0, 3, 0, -1, // Earlier note stored in a later column.
+		},
+	}
+
+	notes, err := decodeNotes(grid)
+	if err != nil {
+		t.Fatalf("decodeNotes rejected source column order: %v", err)
+	}
+	if len(notes) != 2 {
+		t.Fatalf("got %d notes, want 2", len(notes))
+	}
+	if notes[0].Time != 2.0 || notes[1].Time != 1.0 {
+		t.Fatalf("source order was not preserved: %#v", notes)
+	}
+}

@@ -14,9 +14,9 @@ A track file is an INI-style text file with a `[Track]` section. The section can
 | `bpm` | Serialized BPM grid |
 | `offset` | Editor grid offset, stored separately |
 
-The game serializes and restores these grids using GameMaker's `ds_grid_write` and `ds_grid_read`. The exact serialization grammar still needs to be documented independently of the sample files.
+The game serializes and restores these grids using GameMaker's `ds_grid_write` and `ds_grid_read`. The version 601 payload layout observed in the supplied samples is documented in [Serialized grid payload](#serialized-grid-payload-version-601). Other serialization versions have not been analyzed.
 
-The game may omit a difficulty key when its grid contains only the initial column.
+The game may omit a difficulty key when its grid contains only the initial column. The reader treats an omitted difficulty as an empty note list.
 
 ## Note grids
 
@@ -39,13 +39,13 @@ Confirmed strum mapping:
 | `0` | Auto |
 | `1` | Off |
 
-Notes are kept sorted by time. The editor treats notes whose times differ by less than 0.01 seconds as simultaneous for chord-related operations. The editor limits a chord to two notes at the same timestamp. The converter should preserve source timestamps rather than snapping them during parsing.
+The editor's insertion and sorting helpers generally keep notes ordered by time, and chord-related operations treat notes whose times differ by less than 0.01 seconds as simultaneous. The editor limits a chord to two notes at the same timestamp. However, direct inspection of the supplied Brave Dragon, Pixelated Rainbow, and Tension files found out-of-order note columns in all three samples. The reader must therefore preserve the serialized note columns without rejecting or silently reordering them. A future `.chart` writer should sort a separate event list by tick before serialization.
 
 ## BPM grid
 
-The BPM grid has two rows:
+The BPM grid has two columns and a variable number of rows:
 
-| Row | Meaning |
+| Column | Meaning |
 |---:|---|
 | 0 | BPM marker time, in seconds |
 | 1 | BPM value |

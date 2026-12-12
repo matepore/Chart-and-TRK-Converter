@@ -254,9 +254,9 @@ func decodeNotes(g *grid) ([]Note, error) {
 		if !finite(strumValue) || (strumValue != -1 && strumValue != 0 && strumValue != 1) {
 			return nil, fmt.Errorf("note column %d has an invalid strum mode: %v", x, strumValue)
 		}
-		if len(notes) > 0 && time < notes[len(notes)-1].Time {
-			return nil, fmt.Errorf("note times are not sorted at column %d", x)
-		}
+		// Preserve the serialized column order. The editor generally inserts
+		// notes in time order, but inspected saved tracks contain out-of-order
+		// columns. Consumers that emit time-ordered formats must sort a copy.
 		notes = append(notes, Note{Time: time, Lane: int(laneValue), Sustain: sustain, Strum: int(strumValue)})
 	}
 	return notes, nil
