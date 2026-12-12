@@ -25,5 +25,14 @@ jobs:
       - name: Run tests
         run: go test ./...
       - name: Compile all packages
-        if: runner.os == 'Windows'
         run: go build ./...
+      - name: Build Windows x64 executable
+        if: runner.os == 'Windows'
+        run: go build -trimpath -ldflags="-s -w" -o chart-trk-converter.exe ./cmd/chart-trk-converter
+      - name: Upload Windows x64 executable
+        if: runner.os == 'Windows'
+        uses: actions/upload-artifact@v4
+        with:
+          name: chart-trk-converter-windows-x64
+          path: chart-trk-converter.exe
+          if-no-files-found: error
