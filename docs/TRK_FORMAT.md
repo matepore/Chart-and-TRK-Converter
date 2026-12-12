@@ -99,3 +99,23 @@ The tempo conversion must integrate each interval using the BPM active during th
 The `.chart` `Offset` field is a legacy timing parameter. The format reference recommends leaving it at zero and accounting for timing in the chart itself. However, Chiptune Champion's first BPM marker can occur after audio time zero (for example, the analyzed Pixelated Rainbow file). We have not yet established the correct end-to-end mapping between that source marker, Clone Hero's chart time origin, and playback. The converter must not silently assume that the first marker time can simply be copied into `Offset`.
 
 Reference used for the target format: [Chart File Format Specifications](https://docs.google.com/document/d/1v2v0U-9HQ5qHeccpExDOLJ5CMPZZ3QytPmAG5WF0Kzs/mobilebasic), sections `[Song]`, Tick System, and `[SyncTrack]`.
+
+
+## Serialized grid payload (version 601)
+
+The three 32-bit little-endian header fields are:
+
+1. Serialization version (`601` in the analyzed files).
+2. Grid width.
+3. Grid height.
+
+The header is followed by one 12-byte record per cell. Each record contains a 32-bit cell type tag followed by an IEEE-754 64-bit floating-point value. All cells inspected in the version 601 track samples use type tag `0`.
+
+Cells are serialized column by column: all rows for column 0, then all rows for column 1, and so on. The value at grid coordinate `(x, y)` is therefore at cell index `x * height + y`.
+
+This layout explains the two grid shapes used by the editor:
+
+- Note grids have height 4 and variable width. Each column after column 0 contains one note's time, lane, sustain duration, and strum mode.
+- The BPM grid has width 2 and variable height. Its first column contains all marker times; its second column contains the corresponding BPM values.
+
+The reader currently targets version 601 and rejects unknown cell tags, dimensions that do not match the expected grid shape, and truncated or trailing payload bytes. Other serialization versions require separate investigation before support is added.
