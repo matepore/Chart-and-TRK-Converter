@@ -2,15 +2,75 @@ package main
 
 import (
 	"bytes"
+	"encoding/binary"
+	"encoding/hex"
+	"fmt"
+	"os"
+	"path/filepath"
+	"strings"
 	"testing"
 )
+
+func testGrid(width, height int, values []float64) string {
+	var b bytes.Buffer
+	_ = binary.Write(&b, binary.LittleEndian, uint32(601))
+	_ = binary.Write(&b, binary.LittleEndian, uint32(width))
+	_ = binary.Write(&b, binary.LittleEndian, uint32(height))
+	for _, value := range values {
+		_ = binary.Write(&b, binary.LittleEndian, uint32(0))
+		_ = binary.Write(&b, binary.LittleEndian, value)
+	}
+	return hex.EncodeToString(b.Bytes())
+}
+
+func TestRunConvertsSyntheticTRKEndToEnd(t *testing.T) {
+	dir := t.TempDir()
+	input := filepath.Join(dir, "source.trk")
+	output := filepath.Join(dir, "result.chart")
+
+	bpm := testGrid(2, 1, []float64{0, 120})
+	notes := testGrid(2, 4, []float64{
+		-1, -1, -1, -1,
+		1, 2, 0.5, -1,
+	})
+	raw := fmt.Sprintf("[Track]\noffset=\"47\"\nbpm=\"%s\"\nexpert=\"%s\"\n", bpm, notes)
+	if err := os.WriteFile(input, []byte(raw), 0600); err != nil {
+		t.Fatal(err)
+	}
+
+	var stdout, stderr bytes.Buffer
+	code := run([]string{"-in", input, "-out", output, "-name", "Synthetic"}, &stdout, &stderr)
+	if code != 0 {
+		t.Fatalf("exit code = %d, stderr = %s", code, stderr.String())
+	}
+	chartBytes, err := os.ReadFile(output)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := string(chartBytes)
+	for _, expected := range []string{
+		"Name = \"Synthetic\"",
+		"Offset = 0",
+		"0 = B 120000",
+		"192 = N 2 96",
+	} {
+		if !strings.Contains(got, expected) {
+			t.Errorf("chart output missing %q:\n%s", expected, got)
+		}
+	}
+	if !strings.Contains(stdout.String(), "Converted") {
+		t.Errorf("success message missing: %s", stdout.String())
+	}
+}
 
 func TestRunRequiresInputAndOutput(t *testing.T) {
 	var stdout, stderr bytes.Buffer
 	if code := run(nil, &stdout, &stderr); code != 2 {
 		t.Fatalf("exit code = %d, want 2", code)
 	}
-	if stderr.Len() == 0 { t.Fatal("expected usage/error output") }
+	if stderr.Len() == 0 {
+		t.Fatal("expected usage/error output")
+	}
 }
 
 func TestRunRejectsSameInputAndOutputPath(t *testing.T) {
