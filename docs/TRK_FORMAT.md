@@ -1,0 +1,90 @@
+# Chiptune Champion TRK format — research notes
+
+This document records behavior confirmed by examining Chiptune Champion's GML scripts and sample `.trk` files. It distinguishes confirmed observations from details that still need validation. It is not yet a complete formal specification.
+
+## Container
+
+A track file is an INI-style text file with a `[Track]` section. The section can contain:
+
+| Key | Meaning |
+|---|---|
+| `rookie` | Serialized note grid for Rookie difficulty |
+| `medium` | Serialized note grid for Medium difficulty |
+| `expert` | Serialized note grid for Expert difficulty |
+| `bpm` | Serialized BPM grid |
+| `offset` | Editor grid offset, stored separately |
+
+The game serializes and restores these grids using GameMaker's `ds_grid_write` and `ds_grid_read`. The exact serialization grammar still needs to be documented independently of the sample files.
+
+The game may omit a difficulty key when its grid contains only the initial column.
+
+## Note grids
+
+Each difficulty is a grid with four rows and a variable number of columns. The four values in each note column are:
+
+| Row | Meaning | Observed representation |
+|---:|---|---|
+| 0 | Note time | Seconds |
+| 1 | Lane | Integer from 0 through 4 |
+| 2 | Sustain duration | Seconds |
+| 3 | Strum mode | `-1`, `0`, or `1` |
+
+The first column is a special sentinel, not a playable note. The editor initializes grids with all four values set to `-1`; sample files can contain a different third sentinel value. Note-processing functions generally start at column 1.
+
+Confirmed strum mapping:
+
+| Stored value | Editor option |
+|---:|---|
+| `-1` | On |
+| `0` | Auto |
+| `1` | Off |
+
+Notes are kept sorted by time. The editor treats notes whose times differ by less than 0.01 seconds as simultaneous for chord-related operations. The editor limits a chord to two notes at the same timestamp. The converter should preserve source timestamps rather than snapping them during parsing.
+
+## BPM grid
+
+The BPM grid has two rows:
+
+| Row | Meaning |
+|---:|---|
+| 0 | BPM marker time, in seconds |
+| 1 | BPM value |
+
+The editor finds the active tempo by selecting the last marker whose time is less than or equal to the queried time. The beat duration at that marker is `60 / BPM` seconds.
+
+When an existing BPM marker is edited, the editor adjusts subsequent marker times to preserve the number of beats between the edited marker and the next marker. This means the stored marker times are meaningful and must not be recalculated from a single global BPM.
+
+New tracks initialize the BPM grid with a marker at 0 seconds and 120 BPM. Loaded tracks can contain different initial marker times and tempo values.
+
+## Offset
+
+The `offset` value is an editor grid offset measured in pixels. The editor converts a change in this value to a time shift using its default scale of 180 pixels per second, then applies that shift to note times and BPM marker times.
+
+The track loader restores note and BPM grids as serialized and then restores `offset` separately. Therefore, a converter must use the stored note and BPM timestamps as-is and must **not** apply the offset a second time.
+
+This editor offset should not automatically be treated as Clone Hero's chart offset. The correct mapping, if any, remains to be validated.
+
+## Sustain behavior
+
+Sustain durations are stored in seconds. The editor adjusts sustain endpoints using the active BPM and the configured grid subdivision. It also prevents sustains from extending beyond the song or overlapping the next note according to its internal timing tolerance.
+
+The converter should preserve the stored duration and convert the note start and sustain endpoint through the tempo map. It should not convert every sustain using one constant BPM.
+
+## Sample observations
+
+The analyzed sample tracks are version 601. The following observations are useful regression references:
+
+- **Brave Dragon:** multiple BPM markers; Expert notes closely align with a sixteenth-note grid under the stored tempo map.
+- **Pixelated Rainbow:** one BPM marker at approximately 0.313333 seconds with a stored tempo of 100 BPM; the first Expert note occurs later in the track.
+- **Tension:** one BPM marker at 0.1 seconds with a stored tempo of 177 BPM; sustain lengths occur in increments consistent with one quarter-beat at that tempo.
+
+These are sample-specific observations, not universal format rules.
+
+## Open questions
+
+- Complete grammar and validation rules for the serialized `ds_grid_write` representation.
+- Exact treatment of the first musical beat and the time origin when converting to Clone Hero ticks.
+- Conversion of tempo changes into Clone Hero `SyncTrack` events.
+- Whether and how the editor's pixel offset maps to Clone Hero's `Offset` field.
+- Representation or loss policy for Chiptune Champion strum modes that have no direct Clone Hero equivalent.
+- Compatibility behavior for other `.trk` versions and malformed/incomplete files.
