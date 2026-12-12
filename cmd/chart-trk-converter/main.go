@@ -2,8 +2,6 @@ package main
 
 import (
 	"bytes"
-	"encoding/binary"
-	"encoding/hex"
 	"flag"
 	"fmt"
 	"io"
@@ -63,14 +61,17 @@ func run(args []string, stdout, stderr io.Writer) int {
 	converted, err := convert.Convert(track)
 	if err != nil { fmt.Fprintf(stderr, "convert track: %v\n", err); return 1 }
 
-	outputFile, err := os.Create(outputPath)
-	if err != nil { fmt.Fprintf(stderr, "create output: %v\n", err); return 1 }
-	writeErr := chartwriter.Write(outputFile, converted, chartwriter.Options{
+	var chartData bytes.Buffer
+	if err := chartwriter.Write(&chartData, converted, chartwriter.Options{
 		Name: *name, Artist: *artist, Charter: *charter, OffsetSeconds: *offset,
-	})
-	closeErr = outputFile.Close()
-	if writeErr != nil { fmt.Fprintf(stderr, "write chart: %v\n", writeErr); return 1 }
-	if closeErr != nil { fmt.Fprintf(stderr, "close output: %v\n", closeErr); return 1 }
+	}); err != nil {
+		fmt.Fprintf(stderr, "write chart: %v\n", err)
+		return 1
+	}
+	if err := os.WriteFile(outputPath, chartData.Bytes(), 0644); err != nil {
+		fmt.Fprintf(stderr, "write output: %v\n", err)
+		return 1
+	}
 
 	fmt.Fprintf(stdout, "Converted %s -> %s\n", *input, *output)
 	return 0
