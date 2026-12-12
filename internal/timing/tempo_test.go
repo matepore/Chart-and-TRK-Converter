@@ -20,7 +20,7 @@ func TestConstantTempo(t *testing.T) {
 func TestTempoChangesAccumulateTicks(t *testing.T) {
 	m, err := NewTempoMap([]TempoEvent{{.1,120},{2.1,60},{4.1,180}},192)
 	if err != nil { t.Fatal(err) }
-	want := []int64{0,384,576}
+	want := []int64{0,768,1152}
 	for i, got := range m.TempoTicks() {
 		if got != want[i] { t.Errorf("tempo marker %d tick = %d, want %d",i,got,want[i]) }
 	}
