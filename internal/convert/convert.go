@@ -38,6 +38,7 @@ func Convert(source *trk.Track) (*chart.Chart, error) {
 	}
 
 	result := &chart.Chart{
+		AudioOffsetSeconds: tempoMap.AudioOffsetSeconds(),
 		Resolution: timing.DefaultResolution,
 		Difficulties: map[chart.Difficulty][]chart.Note{
 			chart.Rookie: {},
