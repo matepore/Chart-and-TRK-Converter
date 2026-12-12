@@ -2,7 +2,7 @@
 
 Last updated: 2026-12-12
 
-> Current status: TRK reader, intermediate model, tempo conversion, Clone Hero `.chart` writer, and CLI are implemented. The CLI has argument-validation tests. Windows x64 executable CI packaging and real Clone Hero playback validation remain pending.
+> Current status: TRK reader, intermediate model, tempo conversion, Clone Hero `.chart` writer, and CLI are implemented. The CLI has argument-validation tests and an end-to-end conversion test using a synthetic TRK fixture. Windows x64 executable CI packaging and real Clone Hero playback validation remain pending.
 
 This file is the handoff document for continuing development in another chat or development session. Update it in every project commit that changes code, tests, build configuration, or project decisions. Keep it factual: distinguish implemented behavior, verified results, assumptions, and open questions.
 
@@ -188,7 +188,7 @@ Do not treat the editor pixel offset as Clone Hero's offset without proof.
 
 GitHub Actions runs `go test ./...` on Ubuntu and Windows. The latest completed run for commit `b7b2696` passed on both operating systems. The Windows job also completed `go build ./...` successfully. The initial chart-writer commit `d65f835` failed on a metadata-escaping test expectation; the follow-up commit corrects the test and must be verified by CI.
 
-The CLI entry point is `cmd/chart-trk-converter`. CI runs tests on Ubuntu and Windows; Windows also builds the CLI executable. A distributable release artifact is not yet configured.
+The CLI entry point is `cmd/chart-trk-converter`. CI runs tests and builds all packages on Ubuntu and Windows; the Windows job also builds `chart-trk-converter.exe` and uploads it as the `chart-trk-converter-windows-x64` workflow artifact. This is a CI artifact, not yet a tagged GitHub Release.
 
 ## 8. Recent commit history
 
@@ -210,7 +210,7 @@ Recent commits on `main`:
 3. Decide how source strum modes are handled and documented; currently they are retained in the intermediate model but not emitted.
 4. Add end-to-end tests that parse sample `.trk` tracks and serialize `.chart` files without committing copyrighted samples.
 5. Validate generated files and audio synchronization in Clone Hero.
-6. Build and publish a standalone Windows x64 executable from CI.
+6. Verify the Windows x64 executable workflow artifact and optionally publish tagged releases.
 7. Validate generated charts in Clone Hero using the original audio.
 8. Consider a GUI only after the CLI conversion is reliable.
 
@@ -218,7 +218,7 @@ Recent commits on `main`:
 
 Start by asking the assistant to read `Project_Context.md`, `README.md`, and `docs/TRK_FORMAT.md` from this repository. Then ask it to inspect the current GitHub branch and CI status before making changes.
 
-The next expected task after the current work is to add sample-backed end-to-end tests and resolve the timing/offset origin policy, then implement the CLI. Do not restart format research from scratch unless new evidence contradicts these notes.
+The next expected task is to validate conversion with the user's real sample tracks and in Clone Hero, especially the first BPM marker origin versus audio time zero. Do not claim audio sync is correct until tested in-game. Do not restart format research from scratch unless new evidence contradicts these notes.
 
 
 ## 11. Intermediate model and converter details
@@ -238,3 +238,8 @@ See [docs/CHART_WRITER.md](docs/CHART_WRITER.md). The writer emits 4/4 time sign
 ## 13. CLI
 
 `cmd/chart-trk-converter` implements a command-line interface. Required flags are `-in` and `-out`. Optional flags are `-name`, `-artist`, `-charter`, and `-offset` (seconds). The default `[Song] Offset` is zero; it is not inferred from `SourceOriginSeconds` or the TRK editor pixel offset. The CLI parses the entire input and converts it before creating the output file, rejects identical absolute input/output paths, and returns nonzero on errors. Usage: `chart-trk-converter -in input.trk -out output.chart [options]`.
+
+
+## 14. CLI end-to-end test
+
+`cmd/chart-trk-converter/main_test.go` builds a synthetic version-601 TRK payload in memory, runs the CLI, and checks the generated chart. At 120 BPM, a note at 1.0 s from a tick-zero origin maps to tick 384 at 192 TPQ; a 0.5 s sustain maps to 192 ticks. The fixture includes a 47-pixel editor offset and verifies that the default Clone Hero `[Song] Offset` remains zero. No copyrighted sample files are included.
