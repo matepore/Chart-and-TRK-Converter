@@ -54,10 +54,9 @@ func (m *TempoMap) Events() []TempoEvent {
 	return append([]TempoEvent(nil), m.events...)
 }
 
-// AudioOffsetSeconds returns the first tempo marker's audio-relative time.
-// Whether this should be written to Clone Hero's [Song] Offset is a policy
-// decision that must be validated against real game playback.
-func (m *TempoMap) AudioOffsetSeconds() float64 { return m.firstTime }
+// OriginTimeSeconds returns the absolute source-audio timestamp of chart tick zero.
+// It is source metadata and must not be assumed to be Clone Hero's [Song] Offset.
+func (m *TempoMap) OriginTimeSeconds() float64 { return m.firstTime }
 
 // TickAt converts an absolute source-audio time to chart ticks. Tick zero is
 // anchored at the first tempo marker. For a sustain crossing a tempo change,
