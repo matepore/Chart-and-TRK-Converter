@@ -26,6 +26,7 @@ func TestConvertMapsTempoChangesAndSustainAcrossTempoChange(t *testing.T) {
 	got, err := Convert(source)
 	if err != nil { t.Fatal(err) }
 	if got.Resolution != 192 { t.Errorf("resolution = %d", got.Resolution) }
+	if got.AudioOffsetSeconds != .1 { t.Errorf("audio offset = %v, want 0.1", got.AudioOffsetSeconds) }
 	if !reflect.DeepEqual(got.Tempos, []chart.TempoChange{{Tick: 0, BPM: 120}, {Tick: 384, BPM: 60}}) {
 		t.Errorf("tempo changes = %#v", got.Tempos)
 	}
