@@ -4,7 +4,7 @@ A standalone Windows tool to convert Chiptune Champion `.trk` files into Clone H
 
 ## Project status
 
-**Core conversion foundation implemented.** The project has a Go-based reader for Chiptune Champion serialization version 601, a piecewise tempo map, and a format-neutral intermediate chart model with a TRK-to-tick converter. The Clone Hero `.chart` text writer is implemented. Final audio synchronization policy and in-game playback validation are still pending.
+**CLI conversion is implemented.** The tool reads Chiptune Champion serialization version 601 `.trk` files and writes Clone Hero `.chart` files. The first BPM marker anchors chart tick zero and is retained as `SourceOriginSeconds`; `[Song] Offset` defaults to zero and can be explicitly overridden. Real-game audio synchronization remains unvalidated.
 
 ## Planned features
 
@@ -12,8 +12,9 @@ A standalone Windows tool to convert Chiptune Champion `.trk` files into Clone H
 - [x] Convert available difficulties (Rookie, Medium, Expert) into an intermediate tick-based chart model.
 - [x] Serialize the intermediate model as Clone Hero `.chart` data (offset policy remains explicit/unvalidated).
 - Preserve note lanes, chords, sustains, and tempo changes; determine a documented policy for source strum metadata.
-- Produce a Windows x64 executable that does not require users to install Go.
-- Begin with a command-line interface; consider a graphical interface later.
+- [x] Provide a command-line interface.
+- Produce a standalone Windows x64 executable that does not require users to install Go.
+- Consider a graphical interface only after timing validation.
 
 ## Development
 
@@ -31,7 +32,43 @@ Compile all packages on Windows:
 go build ./...
 ```
 
-There is not yet an executable entry point under `cmd/`; the standalone application build will be added after the conversion pipeline is implemented.
+Build and run locally:
+
+```sh
+go run ./cmd/chart-trk-converter -in input.trk -out output.chart
+```
+
+Build a Windows x64 executable from any platform with Go installed:
+
+```sh
+GOOS=windows GOARCH=amd64 go build -trimpath -ldflags="-s -w" -o chart-trk-converter.exe ./cmd/chart-trk-converter
+```
+
+The distributed Windows executable does not require Go to be installed. See the CLI usage section below for optional metadata and offset flags.
+
+## CLI usage
+
+```text
+chart-trk-converter -in input.trk -out output.chart [options]
+```
+
+Required:
+- `-in`: source `.trk` file.
+- `-out`: destination `.chart` file.
+
+Optional:
+- `-name`: song name.
+- `-artist`: song artist.
+- `-charter`: chart author.
+- `-offset`: explicit Clone Hero `[Song] Offset` in seconds (default `0`). This is not inferred from the TRK editor pixel offset or the first BPM marker.
+
+Example:
+
+```sh
+chart-trk-converter -in "Brave Dragon.trk" -out "Brave Dragon.chart" -name "Brave Dragon" -artist "Artist"
+```
+
+The CLI does not alter or rename the input. It reports parse, conversion, and write errors to stderr and returns a non-zero exit code on failure.
 
 ## Documentation
 
