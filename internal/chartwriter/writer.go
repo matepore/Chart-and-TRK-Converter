@@ -73,6 +73,10 @@ func Write(w io.Writer, source *chart.Chart, options Options) error {
 	}
 	end()
 
+	line("")
+	start("Events")
+	end()
+
 	difficulties := []struct { source chart.Difficulty; target string }{
 		{chart.Rookie, "EasySingle"}, {chart.Medium, "MediumSingle"}, {chart.Expert, "ExpertSingle"},
 	}

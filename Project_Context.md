@@ -2,9 +2,7 @@
 
 Last updated: 2026-12-12
 
-> Status at this update: a Clone Hero `.chart` text writer has been implemented with explicit offset configuration. CI for this change is pending.
-
-> Status at this update: the intermediate model and TRK-to-tick converter have been added. The first CI run for these changes is pending; see GitHub Actions before treating this commit as verified.
+> Current status: TRK reader, intermediate model, tempo conversion, and Clone Hero `.chart` writer are implemented. The initial writer CI run exposed an incorrect metadata-escaping test expectation; the follow-up commit corrects the assertion and adds an empty `[Events]` section. CLI and in-game playback validation remain pending.
 
 This file is the handoff document for continuing development in another chat or development session. Update it in every project commit that changes code, tests, build configuration, or project decisions. Keep it factual: distinguish implemented behavior, verified results, assumptions, and open questions.
 
@@ -102,7 +100,7 @@ The converter currently uses the first BPM marker as provisional tick zero. It r
 
 ### 4.4 Clone Hero writer — `internal/chartwriter`
 
-`Write` serializes the intermediate model as UTF-8 `.chart` text with CRLF endings. It writes `[Song]`, `[SyncTrack]`, and Easy/Medium/Expert Single guitar sections. Rookie maps to Easy; lanes 0–4 map directly to the five guitar frets. BPM values are rounded to integer thousandths. Notes and tempo events are sorted on copies, not in the source model.
+`Write` serializes the intermediate model as UTF-8 `.chart` text with CRLF endings. It writes `[Song]`, `[SyncTrack]`, an empty `[Events]` section, and Easy/Medium/Expert Single guitar sections. Rookie maps to Easy; lanes 0–4 map directly to the five guitar frets. BPM values are rounded to integer thousandths. Notes and tempo events are sorted on copies, not in the source model.
 
 The writer takes `Options.OffsetSeconds` explicitly and writes it as `[Song] Offset`; its zero value is zero seconds. It does not derive this value from TRK offset pixels or the first BPM marker. It emits 4/4 at tick zero because no time-signature data has been found in the source format; this is a display/default assumption. Source strum modes are not serialized because no safe semantic mapping to Clone Hero modifiers has been validated.
 
@@ -188,7 +186,7 @@ Do not treat the editor pixel offset as Clone Hero's offset without proof.
 
 ## 7. CI and build status
 
-GitHub Actions runs `go test ./...` on Ubuntu and Windows. The latest completed run for commit `b7b2696` passed on both operating systems. The Windows job also completed `go build ./...` successfully. The chart-writer commit's CI is pending.
+GitHub Actions runs `go test ./...` on Ubuntu and Windows. The latest completed run for commit `b7b2696` passed on both operating systems. The Windows job also completed `go build ./...` successfully. The initial chart-writer commit `d65f835` failed on a metadata-escaping test expectation; the follow-up commit corrects the test and must be verified by CI.
 
 There is no application `main` package yet, so a distributable executable is not available. The workflow compiles all current packages without trying to create a single executable prematurely.
 
@@ -202,7 +200,8 @@ Recent commits on `main`:
 - `d8bf31d` — update README implementation status.
 - `c6780cc` — preserve unsorted TRK note columns, correct grid documentation, fix the CI package build, and add this context file.
 - `b7b2696` — add the intermediate chart model and TRK-to-tick conversion; introduce a regression test for a sustain spanning a tempo change.
-- Pending commit — add the Clone Hero `.chart` writer, its tests, and writer documentation.
+- `d65f835` — add the Clone Hero `.chart` writer, its tests, and writer documentation.
+- Pending follow-up — correct the metadata-escaping test expectation and add the empty `[Events]` section.
 
 ## 9. Next development steps
 
@@ -219,7 +218,7 @@ Recent commits on `main`:
 
 Start by asking the assistant to read `Project_Context.md`, `README.md`, and `docs/TRK_FORMAT.md` from this repository. Then ask it to inspect the current GitHub branch and CI status before making changes.
 
-The next expected task after the current work is to validate the TRK-to-intermediate-model conversion against the real samples, then implement the Clone Hero `.chart` writer. Do not restart format research from scratch unless new evidence contradicts these notes.
+The next expected task after the current work is to add sample-backed end-to-end tests and resolve the timing/offset origin policy, then implement the CLI. Do not restart format research from scratch unless new evidence contradicts these notes.
 
 
 ## 11. Intermediate model and converter details
@@ -233,4 +232,4 @@ A regression test covers a sustain crossing a tempo change: at 120 BPM followed 
 
 ## 12. Clone Hero writer details
 
-See [docs/CHART_WRITER.md](docs/CHART_WRITER.md). The writer emits 4/4 time signature at tick zero, BPM events in `[SyncTrack]`, and `[EasySingle]`, `[MediumSingle]`, `[ExpertSingle]` note tracks. It maps TRK Rookie to Clone Hero Easy, writes BPM × 1000, sorts copies of event slices, and preserves the input model. `OffsetSeconds` is caller-supplied and defaults to zero; no claim is made that zero is the final sync value. The source Auto/On/Off strum setting is not emitted until its semantics can be mapped safely.
+See [docs/CHART_WRITER.md](docs/CHART_WRITER.md). The writer emits 4/4 time signature at tick zero, BPM events in `[SyncTrack]`, an empty `[Events]` section, and `[EasySingle]`, `[MediumSingle]`, `[ExpertSingle]` note tracks. It maps TRK Rookie to Clone Hero Easy, writes BPM × 1000, sorts copies of event slices, and preserves the input model. `OffsetSeconds` is caller-supplied and defaults to zero; no claim is made that zero is the final sync value. The source Auto/On/Off strum setting is not emitted until its semantics can be mapped safely.

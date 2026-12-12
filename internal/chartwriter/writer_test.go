@@ -5,6 +5,7 @@ import (
 	"errors"
 	"math"
 	"strings"
+	"strconv"
 	"testing"
 
 	"github.com/matepore/Chart-and-TRK-Converter/internal/chart"
@@ -27,6 +28,7 @@ func TestWriteProducesCloneHeroChart(t *testing.T) {
 	for _, expected := range []string{
 		"[Song]\r\n{\r\n  Name = \"A Song\"\r\n  Artist = \"An Artist\"\r\n  Charter = \"Converter\"\r\n  Offset = 0\r\n  Resolution = 192\r\n}",
 		"[SyncTrack]\r\n{\r\n  0 = TS 4\r\n  0 = B 120000\r\n  384 = B 100125\r\n}",
+		"[Events]\r\n{\r\n}",
 		"[EasySingle]\r\n{\r\n  192 = N 0 0\r\n}",
 		"[MediumSingle]\r\n{\r\n  96 = N 2 48\r\n}",
 		"[ExpertSingle]\r\n{\r\n  0 = N 4 0\r\n  192 = N 1 0\r\n  192 = N 3 96\r\n}",
@@ -37,9 +39,11 @@ func TestWriteProducesCloneHeroChart(t *testing.T) {
 
 func TestWriteEscapesMetadata(t *testing.T) {
 	var output bytes.Buffer
-	err := Write(&output, &chart.Chart{Resolution: 192, Tempos: []chart.TempoChange{{Tick: 0, BPM: 120}}}, Options{Name: "Quote \" and slash \\"})
+	name := `Quote " and slash \\`
+	err := Write(&output, &chart.Chart{Resolution: 192, Tempos: []chart.TempoChange{{Tick: 0, BPM: 120}}}, Options{Name: name})
 	if err != nil { t.Fatal(err) }
-	if !strings.Contains(output.String(), "Name = \"Quote \\\\\\\" and slash \\\\\\\\\"") { t.Errorf("metadata not safely quoted: %s", output.String()) }
+	expected := "Name = " + strconv.Quote(name)
+	if !strings.Contains(output.String(), expected) { t.Errorf("metadata was not safely quoted: expected %q in %s", expected, output.String()) }
 }
 
 func TestWriteRejectsInvalidInputs(t *testing.T) {
