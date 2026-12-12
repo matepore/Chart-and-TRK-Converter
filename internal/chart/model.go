@@ -27,8 +27,9 @@ type Note struct {
 }
 
 // Chart is the intermediate representation shared by source readers and
-// destination writers. It intentionally contains no audio offset policy.
+// destination writers. AudioOffsetSeconds is the source-audio time at which chart tick zero occurs.
 type Chart struct {
+	AudioOffsetSeconds float64
 	Resolution   int
 	Tempos       []TempoChange
 	Difficulties map[Difficulty][]Note
