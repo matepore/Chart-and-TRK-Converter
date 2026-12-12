@@ -2,7 +2,7 @@
 
 Last updated: 2026-12-12
 
-> Current status: TRK reader, intermediate model, tempo conversion, Clone Hero `.chart` writer, and CLI are implemented. The CLI has argument-validation tests and an end-to-end conversion test using a synthetic TRK fixture. Windows x64 executable CI packaging and real Clone Hero playback validation remain pending.
+> Current status: TRK reader, intermediate model, tempo conversion, Clone Hero `.chart` writer, and CLI are implemented. The CLI has argument-validation tests and an end-to-end conversion test using a synthetic TRK fixture. Windows x64 CI artifact verification and real Clone Hero playback validation remain pending.
 
 This file is the handoff document for continuing development in another chat or development session. Update it in every project commit that changes code, tests, build configuration, or project decisions. Keep it factual: distinguish implemented behavior, verified results, assumptions, and open questions.
 
@@ -31,6 +31,10 @@ Repository: https://github.com/matepore/Chart-and-TRK-Converter
 ```text
 .
 ├── .github/workflows/ci.yml
+├── cmd/
+│   └── chart-trk-converter/
+│       ├── main.go
+│       └── main_test.go
 ├── docs/
 │   └── TRK_FORMAT.md
 ├── internal/
