@@ -25,3 +25,13 @@ The converter is planned in Go. The initial implementation will prioritize a wel
 ## Disclaimer
 
 Chiptune Champion and Clone Hero are trademarks of their respective owners. This is an independent conversion utility and is not affiliated with or endorsed by them.
+
+
+## Current implementation
+
+- [x] Version 601 `.trk` grid reader (INI container, note grids, BPM grid, and editor offset).
+- [x] Tempo map to Clone Hero tick conversion foundation.
+- [ ] Clone Hero `.chart` writer.
+- [ ] End-to-end timing and offset validation in Clone Hero.
+
+The reader currently accepts serialization version 601 and validates grid dimensions, cell types, note fields, and BPM marker ordering. Other serialization versions are intentionally rejected until their layouts are understood.
