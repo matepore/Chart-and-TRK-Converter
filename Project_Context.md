@@ -2,7 +2,7 @@
 
 Last updated: 2026-12-12
 
-> Current status: TRK reader, intermediate model, tempo conversion, Clone Hero `.chart` writer, and CLI are implemented. The CLI has argument-validation tests and an end-to-end conversion test using a synthetic TRK fixture. Windows x64 CI artifact verification and real Clone Hero playback validation remain pending.
+> Current status: TRK reader, intermediate model, tempo conversion, Clone Hero `.chart` writer, and CLI are implemented. The CLI has argument-validation tests and an end-to-end conversion test using a synthetic TRK fixture. Windows x64 CI artifact generation is verified (workflow run `49038143822`, artifact `chart-trk-converter-windows-x64`). Real Clone Hero playback validation remains pending.
 
 This file is the handoff document for continuing development in another chat or development session. Update it in every project commit that changes code, tests, build configuration, or project decisions. Keep it factual: distinguish implemented behavior, verified results, assumptions, and open questions.
 
@@ -246,4 +246,4 @@ See [docs/CHART_WRITER.md](docs/CHART_WRITER.md). The writer emits 4/4 time sign
 
 ## 14. CLI end-to-end test
 
-`cmd/chart-trk-converter/main_test.go` builds a synthetic version-601 TRK payload in memory, runs the CLI, and checks the generated chart. At 120 BPM, a note at 1.0 s from a tick-zero origin maps to tick 384 at 192 TPQ; a 0.5 s sustain maps to 192 ticks. The fixture includes a 47-pixel editor offset and verifies that the default Clone Hero `[Song] Offset` remains zero. No copyrighted sample files are included.
+`cmd/chart-trk-converter/main_test.go` builds a synthetic version-601 TRK payload in memory, runs the CLI, and checks the generated chart. At 120 BPM, a note at 1.0 s from a tick-zero origin maps to tick 384 at 192 TPQ; a 0.5 s sustain maps to 192 ticks. The fixture includes a 47-pixel editor offset and verifies that the default Clone Hero `[Song] Offset` remains zero. Expected note tick is 384 and sustain length is 192 at 120 BPM and 192 TPQ. No copyrighted sample files are included.
