@@ -52,7 +52,7 @@ func TestRunConvertsSyntheticTRKEndToEnd(t *testing.T) {
 		"Name = \"Synthetic\"",
 		"Offset = 0",
 		"0 = B 120000",
-		"192 = N 2 96",
+		"384 = N 2 192",
 	} {
 		if !strings.Contains(got, expected) {
 			t.Errorf("chart output missing %q:\n%s", expected, got)
