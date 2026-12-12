@@ -88,3 +88,14 @@ These are sample-specific observations, not universal format rules.
 - Whether and how the editor's pixel offset maps to Clone Hero's `Offset` field.
 - Representation or loss policy for Chiptune Champion strum modes that have no direct Clone Hero equivalent.
 - Compatibility behavior for other `.trk` versions and malformed/incomplete files.
+
+
+## Clone Hero timing target (reference)
+
+The initial export target uses `Resolution = 192`, meaning 192 ticks per quarter note. Clone Hero `.chart` tempo events use `BPM * 1000` as an integer value (for example, 120 BPM is `B 120000`). Note starts and sustain endpoints are stored as tick positions, not seconds.
+
+The tempo conversion must integrate each interval using the BPM active during that interval. A sustain crossing a tempo change must be converted by mapping its absolute start and end times independently, then subtracting the resulting ticks.
+
+The `.chart` `Offset` field is a legacy timing parameter. The format reference recommends leaving it at zero and accounting for timing in the chart itself. However, Chiptune Champion's first BPM marker can occur after audio time zero (for example, the analyzed Pixelated Rainbow file). We have not yet established the correct end-to-end mapping between that source marker, Clone Hero's chart time origin, and playback. The converter must not silently assume that the first marker time can simply be copied into `Offset`.
+
+Reference used for the target format: [Chart File Format Specifications](https://docs.google.com/document/d/1v2v0U-9HQ5qHeccpExDOLJ5CMPZZ3QytPmAG5WF0Kzs/mobilebasic), sections `[Song]`, Tick System, and `[SyncTrack]`.
