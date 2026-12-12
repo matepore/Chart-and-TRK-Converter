@@ -2,7 +2,7 @@
 
 Last updated: 2026-12-12
 
-> Current status: TRK reader, intermediate model, tempo conversion, and Clone Hero `.chart` writer are implemented. The initial writer CI run exposed an incorrect metadata-escaping test expectation; the follow-up commit corrects the assertion and adds an empty `[Events]` section. CLI and in-game playback validation remain pending.
+> Current status: TRK reader, intermediate model, tempo conversion, Clone Hero `.chart` writer, and CLI are implemented. The CLI has argument-validation tests. Windows x64 executable CI packaging and real Clone Hero playback validation remain pending.
 
 This file is the handoff document for continuing development in another chat or development session. Update it in every project commit that changes code, tests, build configuration, or project decisions. Keep it factual: distinguish implemented behavior, verified results, assumptions, and open questions.
 
@@ -90,7 +90,7 @@ Do not assume these modes have direct equivalents in Clone Hero. Decide and docu
 
 ### 4.2 Intermediate chart model — `internal/chart`
 
-The format-neutral model contains tempo changes and notes in ticks, per-difficulty note lists, the tick resolution, and the original TRK strum mode as source metadata. It intentionally has no audio-offset field because the final audio alignment policy is not established.
+The format-neutral model contains tempo changes and notes in ticks, per-difficulty note lists, the tick resolution, original TRK strum metadata, and `SourceOriginSeconds`, the absolute timestamp of the first BPM marker. It is not treated as Clone Hero `[Song] Offset`.
 
 ### 4.3 TRK-to-model conversion — `internal/convert`
 
@@ -188,7 +188,7 @@ Do not treat the editor pixel offset as Clone Hero's offset without proof.
 
 GitHub Actions runs `go test ./...` on Ubuntu and Windows. The latest completed run for commit `b7b2696` passed on both operating systems. The Windows job also completed `go build ./...` successfully. The initial chart-writer commit `d65f835` failed on a metadata-escaping test expectation; the follow-up commit corrects the test and must be verified by CI.
 
-There is no application `main` package yet, so a distributable executable is not available. The workflow compiles all current packages without trying to create a single executable prematurely.
+The CLI entry point is `cmd/chart-trk-converter`. CI runs tests on Ubuntu and Windows; Windows also builds the CLI executable. A distributable release artifact is not yet configured.
 
 ## 8. Recent commit history
 
@@ -210,8 +210,8 @@ Recent commits on `main`:
 3. Decide how source strum modes are handled and documented; currently they are retained in the intermediate model but not emitted.
 4. Add end-to-end tests that parse sample `.trk` tracks and serialize `.chart` files without committing copyrighted samples.
 5. Validate generated files and audio synchronization in Clone Hero.
-6. Add a CLI entry point under `cmd/`.
-7. Produce and test a standalone Windows x64 executable.
+6. Build and publish a standalone Windows x64 executable from CI.
+7. Validate generated charts in Clone Hero using the original audio.
 8. Consider a GUI only after the CLI conversion is reliable.
 
 ## 10. How to resume in a new chat
@@ -233,3 +233,8 @@ A regression test covers a sustain crossing a tempo change: at 120 BPM followed 
 ## 12. Clone Hero writer details
 
 See [docs/CHART_WRITER.md](docs/CHART_WRITER.md). The writer emits 4/4 time signature at tick zero, BPM events in `[SyncTrack]`, an empty `[Events]` section, and `[EasySingle]`, `[MediumSingle]`, `[ExpertSingle]` note tracks. It maps TRK Rookie to Clone Hero Easy, writes BPM × 1000, sorts copies of event slices, and preserves the input model. `OffsetSeconds` is caller-supplied and defaults to zero; no claim is made that zero is the final sync value. The source Auto/On/Off strum setting is not emitted until its semantics can be mapped safely.
+
+
+## 13. CLI
+
+`cmd/chart-trk-converter` implements a command-line interface. Required flags are `-in` and `-out`. Optional flags are `-name`, `-artist`, `-charter`, and `-offset` (seconds). The default `[Song] Offset` is zero; it is not inferred from `SourceOriginSeconds` or the TRK editor pixel offset. The CLI parses the entire input and converts it before creating the output file, rejects identical absolute input/output paths, and returns nonzero on errors. Usage: `chart-trk-converter -in input.trk -out output.chart [options]`.
