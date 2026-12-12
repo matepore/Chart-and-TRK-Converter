@@ -17,8 +17,8 @@ var (
 )
 
 // Convert converts all available difficulties to chart ticks. Tick zero is
-// anchored at the first source BPM marker, matching timing.TempoMap's current
-// provisional origin. The source editor pixel offset is deliberately ignored:
+// anchored at the first source BPM marker. Its timestamp is retained separately
+// as source metadata and is not exported as Clone Hero's [Song] Offset. The source editor pixel offset is deliberately ignored:
 // it has already been applied to the stored note and BPM timestamps.
 func Convert(source *trk.Track) (*chart.Chart, error) {
 	if source == nil {
@@ -38,7 +38,7 @@ func Convert(source *trk.Track) (*chart.Chart, error) {
 	}
 
 	result := &chart.Chart{
-		AudioOffsetSeconds: tempoMap.AudioOffsetSeconds(),
+		SourceOriginSeconds: tempoMap.OriginTimeSeconds(),
 		Resolution: timing.DefaultResolution,
 		Difficulties: map[chart.Difficulty][]chart.Note{
 			chart.Rookie: {},
