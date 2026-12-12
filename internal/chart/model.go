@@ -27,9 +27,9 @@ type Note struct {
 }
 
 // Chart is the intermediate representation shared by source readers and
-// destination writers. AudioOffsetSeconds is the source-audio time at which chart tick zero occurs.
+// destination writers. SourceOriginSeconds is the source-audio timestamp of the first BPM marker, which anchors chart tick zero. It is not a Clone Hero [Song] Offset.
 type Chart struct {
-	AudioOffsetSeconds float64
+	SourceOriginSeconds float64
 	Resolution   int
 	Tempos       []TempoChange
 	Difficulties map[Difficulty][]Note
