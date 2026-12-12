@@ -4,13 +4,14 @@ A standalone Windows tool to convert Chiptune Champion `.trk` files into Clone H
 
 ## Project status
 
-**Initial implementation.** The project has a Go-based reader for Chiptune Champion serialization version 601 and a tempo-map foundation. The next milestone is validation against the supplied sample tracks, followed by the Clone Hero `.chart` writer.
+**Core conversion foundation implemented.** The project has a Go-based reader for Chiptune Champion serialization version 601, a piecewise tempo map, and a format-neutral intermediate chart model with a TRK-to-tick converter. The Clone Hero `.chart` writer and final audio synchronization policy are not implemented yet.
 
 ## Planned features
 
 - Read Chiptune Champion `.trk` files.
-- Convert available difficulties (Rookie, Medium, Expert) into Clone Hero chart data.
-- Preserve note lanes, chords, sustains, strum modes where representable, and tempo changes.
+- [x] Convert available difficulties (Rookie, Medium, Expert) into an intermediate tick-based chart model.
+- [ ] Serialize the intermediate model as Clone Hero `.chart` data.
+- Preserve note lanes, chords, sustains, and tempo changes; determine a documented policy for source strum metadata.
 - Produce a Windows x64 executable that does not require users to install Go.
 - Begin with a command-line interface; consider a graphical interface later.
 
@@ -36,6 +37,7 @@ There is not yet an executable entry point under `cmd/`; the standalone applicat
 
 - [Project context and handoff notes](Project_Context.md)
 - [TRK format research](docs/TRK_FORMAT.md)
+- [Intermediate chart model and conversion](docs/INTERMEDIATE_MODEL.md)
 
 ## Disclaimer
 

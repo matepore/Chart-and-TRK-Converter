@@ -2,6 +2,8 @@
 
 Last updated: 2026-12-12
 
+> Status at this update: the intermediate model and TRK-to-tick converter have been added. The first CI run for these changes is pending; see GitHub Actions before treating this commit as verified.
+
 This file is the handoff document for continuing development in another chat or development session. Update it in every project commit that changes code, tests, build configuration, or project decisions. Keep it factual: distinguish implemented behavior, verified results, assumptions, and open questions.
 
 ## 1. Project goal
@@ -32,6 +34,11 @@ Repository: https://github.com/matepore/Chart-and-TRK-Converter
 ├── docs/
 │   └── TRK_FORMAT.md
 ├── internal/
+│   ├── chart/
+│   │   └── model.go
+│   ├── convert/
+│   │   ├── convert.go
+│   │   └── convert_test.go
 │   ├── timing/
 │   │   ├── tempo.go
 │   │   └── tempo_test.go
@@ -78,7 +85,17 @@ Strum mapping confirmed from the game's GML:
 
 Do not assume these modes have direct equivalents in Clone Hero. Decide and document an explicit conversion policy later.
 
-### 4.2 Timing foundation — `internal/timing`
+### 4.2 Intermediate chart model — `internal/chart`
+
+The format-neutral model contains tempo changes and notes in ticks, per-difficulty note lists, the tick resolution, and the original TRK strum mode as source metadata. It intentionally has no audio-offset field because the final audio alignment policy is not established.
+
+### 4.3 TRK-to-model conversion — `internal/convert`
+
+`Convert` maps the parsed TRK track to the intermediate model using the tempo map. It converts note starts and sustain endpoints independently, preserving correct elapsed musical ticks across BPM changes. Converted note lists are stable-sorted by tick; parsed source note slices are not modified. The original strum value is retained as metadata, not treated as a Clone Hero feature.
+
+The converter currently uses the first BPM marker as provisional tick zero. It rejects notes before that origin and positive sustains that round to zero ticks at the current 192-TPQ resolution. The editor pixel offset is not applied again.
+
+### 4.4 Timing foundation — `internal/timing`
 
 A `TempoMap` integrates piecewise BPM segments and maps absolute source timestamps to ticks. Default resolution is 192 ticks per quarter note.
 
@@ -158,14 +175,9 @@ Do not treat the editor pixel offset as Clone Hero's offset without proof.
 
 ## 7. CI and build status
 
-GitHub Actions runs `go test ./...` on Ubuntu and Windows.
+GitHub Actions runs `go test ./...` on Ubuntu and Windows. The latest completed run for commit `c6780cc` passed on both operating systems. The Windows job also completed `go build ./...` successfully.
 
-The most recent CI run before the next commit had:
-- Ubuntu tests: passed.
-- Windows tests: passed.
-- Windows package-build step: failed because the workflow attempted `go build -o one.exe ./...`, which asks Go to place multiple packages into one output file. There is no application `main` package yet.
-
-The workflow should compile packages with `go build ./...` for now. Do not claim a distributable executable exists until a `cmd` entry point is implemented and a single Windows executable is built successfully.
+There is no application `main` package yet, so a distributable executable is not available. The workflow compiles all current packages without trying to create a single executable prematurely.
 
 ## 8. Recent commit history
 
@@ -175,23 +187,31 @@ Recent commits on `main`:
 - `0007486` — correct tempo test expectations and adjust CI.
 - `1787478` — implement the version 601 TRK reader and document the grid layout.
 - `d8bf31d` — update README implementation status.
-
-The latest commit above had the Windows CI build-step issue described in section 7. The next commit should correct that workflow, fix note-order assumptions found by real sample inspection, and add this context file.
+- `c6780cc` — preserve unsorted TRK note columns, correct grid documentation, fix the CI package build, and add this context file.
+- Pending commit — add the intermediate chart model and TRK-to-tick conversion; introduce a regression test for a sustain spanning a tempo change.
 
 ## 9. Next development steps
 
-1. Correct CI to compile all current packages without pretending there is an executable entry point.
-2. Ensure the TRK reader accepts unsorted note columns and preserves source order.
-3. Run all tests on Windows and Linux through GitHub Actions.
-4. Add robust tests for the sample-specific structures without committing copyrighted sample songs.
-5. Design the conversion model and Clone Hero `.chart` writer.
-6. Validate tick origin, tempo changes, sustains, and playback synchronization in Clone Hero.
-7. Add a CLI entry point under `cmd/`.
-8. Produce and test a standalone Windows x64 executable.
-9. Consider a GUI only after the CLI conversion is reliable.
+1. Validate the reader and intermediate conversion against the supplied real sample tracks without committing copyrighted samples.
+2. Research and implement the Clone Hero `.chart` text writer.
+3. Resolve the musical origin and audio-offset policy, including the first BPM marker when it occurs after audio time zero.
+4. Decide how source strum modes are handled and documented.
+5. Add an end-to-end conversion test and validate playback in Clone Hero.
+6. Add a CLI entry point under `cmd/`.
+7. Produce and test a standalone Windows x64 executable.
+8. Consider a GUI only after the CLI conversion is reliable.
 
 ## 10. How to resume in a new chat
 
 Start by asking the assistant to read `Project_Context.md`, `README.md`, and `docs/TRK_FORMAT.md` from this repository. Then ask it to inspect the current GitHub branch and CI status before making changes.
 
-The next expected task after the current work is to complete sample-backed validation of the TRK reader and then begin the `.chart` writer. Do not restart format research from scratch unless new evidence contradicts these notes.
+The next expected task after the current work is to validate the TRK-to-intermediate-model conversion against the real samples, then implement the Clone Hero `.chart` writer. Do not restart format research from scratch unless new evidence contradicts these notes.
+
+
+## 11. Intermediate model and converter details
+
+See [docs/INTERMEDIATE_MODEL.md](docs/INTERMEDIATE_MODEL.md).
+
+The model currently uses 192 ticks per quarter note. The converter maps BPM markers and notes through the piecewise tempo map, calculates sustains by converting their absolute endpoints, stable-sorts converted notes by tick, and preserves source strum values as metadata. It does not apply the editor pixel offset or write a Clone Hero audio offset.
+
+A regression test covers a sustain crossing a tempo change: at 120 BPM followed by 60 BPM, a sustain starting halfway through the first second and ending halfway through the second segment spans 288 ticks.
