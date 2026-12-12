@@ -26,7 +26,7 @@ func TestConvertMapsTempoChangesAndSustainAcrossTempoChange(t *testing.T) {
 	got, err := Convert(source)
 	if err != nil { t.Fatal(err) }
 	if got.Resolution != 192 { t.Errorf("resolution = %d", got.Resolution) }
-	if got.AudioOffsetSeconds != .1 { t.Errorf("audio offset = %v, want 0.1", got.AudioOffsetSeconds) }
+	if got.SourceOriginSeconds != .1 { t.Errorf("source origin = %v, want 0.1", got.SourceOriginSeconds) }
 	if !reflect.DeepEqual(got.Tempos, []chart.TempoChange{{Tick: 0, BPM: 120}, {Tick: 384, BPM: 60}}) {
 		t.Errorf("tempo changes = %#v", got.Tempos)
 	}
@@ -45,7 +45,7 @@ func TestConvertMapsTempoChangesAndSustainAcrossTempoChange(t *testing.T) {
 	}
 }
 
-func TestConvertLeavesOffsetOutOfTimingPolicy(t *testing.T) {
+func TestConvertRetainsSourceOriginAndIgnoresEditorPixelOffset(t *testing.T) {
 	source := &trk.Track{
 		BPMChanges: []trk.BPMChange{{Time: .31333333333333335, BPM: 100}},
 		Difficulties: map[trk.Difficulty][]trk.Note{
