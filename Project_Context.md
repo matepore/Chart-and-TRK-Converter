@@ -2,6 +2,8 @@
 
 Last updated: 2026-12-12
 
+> Status at this update: a Clone Hero `.chart` text writer has been implemented with explicit offset configuration. CI for this change is pending.
+
 > Status at this update: the intermediate model and TRK-to-tick converter have been added. The first CI run for these changes is pending; see GitHub Actions before treating this commit as verified.
 
 This file is the handoff document for continuing development in another chat or development session. Update it in every project commit that changes code, tests, build configuration, or project decisions. Keep it factual: distinguish implemented behavior, verified results, assumptions, and open questions.
@@ -36,6 +38,9 @@ Repository: https://github.com/matepore/Chart-and-TRK-Converter
 ├── internal/
 │   ├── chart/
 │   │   └── model.go
+│   ├── chartwriter/
+│   │   ├── writer.go
+│   │   └── writer_test.go
 │   ├── convert/
 │   │   ├── convert.go
 │   │   └── convert_test.go
@@ -95,7 +100,15 @@ The format-neutral model contains tempo changes and notes in ticks, per-difficul
 
 The converter currently uses the first BPM marker as provisional tick zero. It rejects notes before that origin and positive sustains that round to zero ticks at the current 192-TPQ resolution. The editor pixel offset is not applied again.
 
-### 4.4 Timing foundation — `internal/timing`
+### 4.4 Clone Hero writer — `internal/chartwriter`
+
+`Write` serializes the intermediate model as UTF-8 `.chart` text with CRLF endings. It writes `[Song]`, `[SyncTrack]`, and Easy/Medium/Expert Single guitar sections. Rookie maps to Easy; lanes 0–4 map directly to the five guitar frets. BPM values are rounded to integer thousandths. Notes and tempo events are sorted on copies, not in the source model.
+
+The writer takes `Options.OffsetSeconds` explicitly and writes it as `[Song] Offset`; its zero value is zero seconds. It does not derive this value from TRK offset pixels or the first BPM marker. It emits 4/4 at tick zero because no time-signature data has been found in the source format; this is a display/default assumption. Source strum modes are not serialized because no safe semantic mapping to Clone Hero modifiers has been validated.
+
+The writer rejects invalid charts, negative ticks, invalid lanes/sustains, invalid metadata line breaks, and tempo changes that collapse to the same integer tick.
+
+### 4.5 Timing foundation — `internal/timing`
 
 A `TempoMap` integrates piecewise BPM segments and maps absolute source timestamps to ticks. Default resolution is 192 ticks per quarter note.
 
@@ -175,7 +188,7 @@ Do not treat the editor pixel offset as Clone Hero's offset without proof.
 
 ## 7. CI and build status
 
-GitHub Actions runs `go test ./...` on Ubuntu and Windows. The latest completed run for commit `c6780cc` passed on both operating systems. The Windows job also completed `go build ./...` successfully.
+GitHub Actions runs `go test ./...` on Ubuntu and Windows. The latest completed run for commit `b7b2696` passed on both operating systems. The Windows job also completed `go build ./...` successfully. The chart-writer commit's CI is pending.
 
 There is no application `main` package yet, so a distributable executable is not available. The workflow compiles all current packages without trying to create a single executable prematurely.
 
@@ -188,15 +201,16 @@ Recent commits on `main`:
 - `1787478` — implement the version 601 TRK reader and document the grid layout.
 - `d8bf31d` — update README implementation status.
 - `c6780cc` — preserve unsorted TRK note columns, correct grid documentation, fix the CI package build, and add this context file.
-- Pending commit — add the intermediate chart model and TRK-to-tick conversion; introduce a regression test for a sustain spanning a tempo change.
+- `b7b2696` — add the intermediate chart model and TRK-to-tick conversion; introduce a regression test for a sustain spanning a tempo change.
+- Pending commit — add the Clone Hero `.chart` writer, its tests, and writer documentation.
 
 ## 9. Next development steps
 
 1. Validate the reader and intermediate conversion against the supplied real sample tracks without committing copyrighted samples.
-2. Research and implement the Clone Hero `.chart` text writer.
-3. Resolve the musical origin and audio-offset policy, including the first BPM marker when it occurs after audio time zero.
-4. Decide how source strum modes are handled and documented.
-5. Add an end-to-end conversion test and validate playback in Clone Hero.
+2. Resolve the musical origin and audio-offset policy, including the first BPM marker when it occurs after audio time zero.
+3. Decide how source strum modes are handled and documented; currently they are retained in the intermediate model but not emitted.
+4. Add end-to-end tests that parse sample `.trk` tracks and serialize `.chart` files without committing copyrighted samples.
+5. Validate generated files and audio synchronization in Clone Hero.
 6. Add a CLI entry point under `cmd/`.
 7. Produce and test a standalone Windows x64 executable.
 8. Consider a GUI only after the CLI conversion is reliable.
@@ -215,3 +229,8 @@ See [docs/INTERMEDIATE_MODEL.md](docs/INTERMEDIATE_MODEL.md).
 The model currently uses 192 ticks per quarter note. The converter maps BPM markers and notes through the piecewise tempo map, calculates sustains by converting their absolute endpoints, stable-sorts converted notes by tick, and preserves source strum values as metadata. It does not apply the editor pixel offset or write a Clone Hero audio offset.
 
 A regression test covers a sustain crossing a tempo change: at 120 BPM followed by 60 BPM, a sustain starting halfway through the first second and ending halfway through the second segment spans 288 ticks.
+
+
+## 12. Clone Hero writer details
+
+See [docs/CHART_WRITER.md](docs/CHART_WRITER.md). The writer emits 4/4 time signature at tick zero, BPM events in `[SyncTrack]`, and `[EasySingle]`, `[MediumSingle]`, `[ExpertSingle]` note tracks. It maps TRK Rookie to Clone Hero Easy, writes BPM × 1000, sorts copies of event slices, and preserves the input model. `OffsetSeconds` is caller-supplied and defaults to zero; no claim is made that zero is the final sync value. The source Auto/On/Off strum setting is not emitted until its semantics can be mapped safely.
