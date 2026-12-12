@@ -1,0 +1,74 @@
+package main
+
+import (
+	"flag"
+	"fmt"
+	"io"
+	"os"
+	"path/filepath"
+
+	"github.com/matepore/Chart-and-TRK-Converter/internal/chartwriter"
+	"github.com/matepore/Chart-and-TRK-Converter/internal/convert"
+	"github.com/matepore/Chart-and-TRK-Converter/internal/trk"
+)
+
+func main() {
+	os.Exit(run(os.Args[1:], os.Stdout, os.Stderr))
+}
+
+func run(args []string, stdout, stderr io.Writer) int {
+	flags := flag.NewFlagSet("chart-trk-converter", flag.ContinueOnError)
+	flags.SetOutput(stderr)
+	input := flags.String("in", "", "input Chiptune Champion .trk file")
+	output := flags.String("out", "", "output Clone Hero .chart file")
+	name := flags.String("name", "", "song name (optional)")
+	artist := flags.String("artist", "", "song artist (optional)")
+	charter := flags.String("charter", "", "chart author (optional)")
+	offset := flags.Float64("offset", 0, "Clone Hero [Song] Offset in seconds (default: 0)")
+	flags.Usage = func() {
+		fmt.Fprintln(stderr, "Convert a Chiptune Champion .trk file to a Clone Hero .chart file.")
+		fmt.Fprintln(stderr, "\nUsage:")
+		fmt.Fprintln(stderr, "  chart-trk-converter -in input.trk -out output.chart [options]")
+		fmt.Fprintln(stderr, "\nOptions:")
+		flags.PrintDefaults()
+	}
+	if err := flags.Parse(args); err != nil {
+		if err == flag.ErrHelp { return 0 }
+		return 2
+	}
+	if *input == "" || *output == "" {
+		flags.Usage()
+		fmt.Fprintln(stderr, "\nError: both -in and -out are required.")
+		return 2
+	}
+	inputPath, err := filepath.Abs(*input)
+	if err != nil { fmt.Fprintf(stderr, "resolve input path: %v\n", err); return 1 }
+	outputPath, err := filepath.Abs(*output)
+	if err != nil { fmt.Fprintf(stderr, "resolve output path: %v\n", err); return 1 }
+	if inputPath == outputPath {
+		fmt.Fprintln(stderr, "Error: input and output paths must be different.")
+		return 2
+	}
+
+	inputFile, err := os.Open(inputPath)
+	if err != nil { fmt.Fprintf(stderr, "open input: %v\n", err); return 1 }
+	track, parseErr := trk.Parse(inputFile)
+	closeErr := inputFile.Close()
+	if parseErr != nil { fmt.Fprintf(stderr, "parse TRK: %v\n", parseErr); return 1 }
+	if closeErr != nil { fmt.Fprintf(stderr, "close input: %v\n", closeErr); return 1 }
+
+	converted, err := convert.Convert(track)
+	if err != nil { fmt.Fprintf(stderr, "convert track: %v\n", err); return 1 }
+
+	outputFile, err := os.Create(outputPath)
+	if err != nil { fmt.Fprintf(stderr, "create output: %v\n", err); return 1 }
+	writeErr := chartwriter.Write(outputFile, converted, chartwriter.Options{
+		Name: *name, Artist: *artist, Charter: *charter, OffsetSeconds: *offset,
+	})
+	closeErr = outputFile.Close()
+	if writeErr != nil { fmt.Fprintf(stderr, "write chart: %v\n", writeErr); return 1 }
+	if closeErr != nil { fmt.Fprintf(stderr, "close output: %v\n", closeErr); return 1 }
+
+	fmt.Fprintf(stdout, "Converted %s -> %s\n", *input, *output)
+	return 0
+}
