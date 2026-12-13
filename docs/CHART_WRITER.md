@@ -24,7 +24,7 @@ There is no Hard source difficulty. This is a straightforward naming/ordering ma
 
 ## Offset policy
 
-`chartwriter.Options.OffsetSeconds` controls `[Song] Offset`, measured in seconds. The writer does not infer it from the TRK editor's pixel offset or from the first BPM marker. Its default Go zero value writes `Offset = 0`. The correct audio alignment policy still requires validation in Clone Hero with the original audio.
+`chartwriter.Options.OffsetSeconds` controls `[Song] Offset`, measured in seconds. The writer does not infer it automatically. The CLI default is `0`. An experimental `-auto-offset` option uses the first stored TRK BPM marker timestamp as a candidate offset; it does not apply the editor pixel offset again because Chiptune Champion has already shifted stored note and BPM timestamps when that setting changes. This candidate mapping still requires validation in Clone Hero with the original audio.
 
 ## Time signature
 
