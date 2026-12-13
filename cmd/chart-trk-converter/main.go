@@ -11,6 +11,7 @@ import (
 	"github.com/matepore/Chart-and-TRK-Converter/internal/chartwriter"
 	"github.com/matepore/Chart-and-TRK-Converter/internal/convert"
 	"github.com/matepore/Chart-and-TRK-Converter/internal/trk"
+	"github.com/matepore/Chart-and-TRK-Converter/internal/songpackage"
 )
 
 func main() {
@@ -21,15 +22,18 @@ func run(args []string, stdout, stderr io.Writer) int {
 	flags := flag.NewFlagSet("chart-trk-converter", flag.ContinueOnError)
 	flags.SetOutput(stderr)
 	input := flags.String("in", "", "input Chiptune Champion .trk file")
-	output := flags.String("out", "", "output Clone Hero .chart file")
+	output := flags.String("out", "", "output Clone Hero .chart file (chart-only mode)")
+	audio := flags.String("audio", "", "source song audio file (enables complete song-folder export)")
+	outputDir := flags.String("out-dir", "", "parent directory for the exported Artist - Song folder")
 	name := flags.String("name", "", "song name (required)")
 	artist := flags.String("artist", "", "song artist (required)")
 	charter := flags.String("charter", "", "chart author (required)")
 	offset := flags.Float64("offset", 0, "Clone Hero [Song] Offset in seconds (default: 0)")
 	flags.Usage = func() {
-		fmt.Fprintln(stderr, "Convert a Chiptune Champion .trk file to a Clone Hero .chart file.")
+		fmt.Fprintln(stderr, "Convert a Chiptune Champion .trk file to a Clone Hero chart or complete song folder.")
 		fmt.Fprintln(stderr, "\nUsage:")
-		fmt.Fprintln(stderr, "  chart-trk-converter -in input.trk -out output.chart [options]")
+		fmt.Fprintln(stderr, "  Chart only: chart-trk-converter -in input.trk -out output.chart -name NAME -artist ARTIST -charter CHARTER [options]")
+		fmt.Fprintln(stderr, "  Song folder: chart-trk-converter -in input.trk -audio song.ogg -out-dir OUTPUT -name NAME -artist ARTIST -charter CHARTER [options]")
 		fmt.Fprintln(stderr, "\nOptions:")
 		flags.PrintDefaults()
 	}
