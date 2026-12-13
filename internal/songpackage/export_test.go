@@ -1,0 +1,107 @@
+package songpackage
+
+import (
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+)
+
+func TestExportCreatesCloneHeroSongFolder(t *testing.T) {
+	root := t.TempDir()
+	audio := filepath.Join(root, "source.ogg")
+	audioBytes := []byte("audio bytes must be copied unchanged")
+	if err := os.WriteFile(audio, audioBytes, 0600); err != nil {
+		t.Fatal(err)
+	}
+
+	gotDir, err := Export([]byte("[Song]\r\n"), audio, filepath.Join(root, "output"), Metadata{
+		Name: "Pixelated Rainbow", Artist: "Example Artist", Charter: "Example Charter",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	wantDir := filepath.Join(root, "output", "Example Artist - Pixelated Rainbow")
+	if gotDir != wantDir {
+		t.Fatalf("output directory = %q, want %q", gotDir, wantDir)
+	}
+
+	chart, err := os.ReadFile(filepath.Join(gotDir, "notes.chart"))
+	if err != nil || string(chart) != "[Song]\r\n" {
+		t.Fatalf("notes.chart = %q, err = %v", chart, err)
+	}
+	ini, err := os.ReadFile(filepath.Join(gotDir, "song.ini"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	wantINI := "[song]\r\nname = Pixelated Rainbow\r\nartist = Example Artist\r\ncharter = Example Charter\r\n"
+	if string(ini) != wantINI {
+		t.Fatalf("song.ini = %q, want %q", ini, wantINI)
+	}
+	copiedAudio, err := os.ReadFile(filepath.Join(gotDir, "song.ogg"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(copiedAudio) != string(audioBytes) {
+		t.Fatal("audio content changed during export")
+	}
+}
+
+func TestExportRejectsExistingSongDirectory(t *testing.T) {
+	root := t.TempDir()
+	audio := filepath.Join(root, "song.mp3")
+	if err := os.WriteFile(audio, []byte("audio"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	out := filepath.Join(root, "out")
+	if _, err := Export([]byte("chart"), audio, out, Metadata{Name: "Song", Artist: "Artist", Charter: "Charter"}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := Export([]byte("chart"), audio, out, Metadata{Name: "Song", Artist: "Artist", Charter: "Charter"}); !errorsIs(err, ErrOutputExists) {
+		t.Fatalf("second export error = %v, want ErrOutputExists", err)
+	}
+}
+
+func TestExportSanitizesWindowsPathCharacters(t *testing.T) {
+	root := t.TempDir()
+	audio := filepath.Join(root, "song.wav")
+	if err := os.WriteFile(audio, []byte("audio"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	got, err := Export([]byte("chart"), audio, root, Metadata{Name: "Song/One", Artist: "A:B", Charter: "Charter"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.ContainsAny(filepath.Base(got), `<>:"/\\|?*`) {
+		t.Fatalf("unsafe output folder name %q", filepath.Base(got))
+	}
+}
+
+func TestExportRejectsInvalidMetadataAndAudio(t *testing.T) {
+	root := t.TempDir()
+	audio := filepath.Join(root, "song")
+	if err := os.WriteFile(audio, []byte("audio"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	valid := Metadata{Name: "Song", Artist: "Artist", Charter: "Charter"}
+	if _, err := Export([]byte("chart"), audio, root, valid); !errorsIs(err, ErrInvalidAudio) {
+		t.Fatalf("audio error = %v, want ErrInvalidAudio", err)
+	}
+	invalid := valid
+	invalid.Name = "Song\nInjected = value"
+	if _, err := Export([]byte("chart"), filepath.Join(root, "song.wav"), root, invalid); !errorsIs(err, ErrInvalidMetadata) {
+		t.Fatalf("metadata error = %v, want ErrInvalidMetadata", err)
+	}
+}
+
+// Keep the test compatible with the Go standard library version in go.mod.
+func errorsIs(err, target error) bool {
+	for err != nil {
+		if err == target { return true }
+		type unwrapper interface { Unwrap() error }
+		u, ok := err.(unwrapper)
+		if !ok { return false }
+		err = u.Unwrap()
+	}
+	return false
+}
