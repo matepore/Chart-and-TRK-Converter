@@ -42,7 +42,13 @@ func run(args []string, stdout, stderr io.Writer) int {
 		fmt.Fprintln(stderr, "\nError: both -in and -out are required.")
 		return 2
 	}
-	if *name == "" || *artist == "" || *charter == "" {\n\t\tflags.Usage()\n\t\tfmt.Fprintln(stderr, "\\nError: -name, -artist, and -charter are required.")\n\t\treturn 2\n\t}\n\n\tinputPath, err := filepath.Abs(*input)
+	if *name == "" || *artist == "" || *charter == "" {
+		flags.Usage()
+		fmt.Fprintln(stderr, "\nError: -name, -artist, and -charter are required.")
+		return 2
+	}
+
+	inputPath, err := filepath.Abs(*input)
 	if err != nil { fmt.Fprintf(stderr, "resolve input path: %v\n", err); return 1 }
 	outputPath, err := filepath.Abs(*output)
 	if err != nil { fmt.Fprintf(stderr, "resolve output path: %v\n", err); return 1 }
