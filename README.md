@@ -1,74 +1,82 @@
 # Chart and TRK Converter
 
-A standalone Windows tool to convert Chiptune Champion `.trk` files into Clone Hero `.chart` files.
+A standalone Windows x64 tool to convert Chiptune Champion `.trk` files into Clone Hero songs.
 
 ## Project status
 
-**CLI conversion is implemented.** The tool reads Chiptune Champion serialization version 601 `.trk` files and writes Clone Hero `.chart` files. The first BPM marker anchors chart tick zero and is retained as `SourceOriginSeconds`; `[Song] Offset` defaults to zero and can be explicitly overridden. Real-game audio synchronization remains unvalidated.
+The Go CLI can:
+- Convert a Chiptune Champion serialization version 601 `.trk` file into a Clone Hero `.chart`.
+- Require song name, artist, and charter metadata.
+- Export a complete song folder containing `notes.chart`, `song.ini`, and a byte-for-byte copy of the selected audio file named `song` with its original extension.
 
-## Planned features
+The output folder is named `Artist - Song Name`. The current exporter writes the minimum `[song]`, `name`, `artist`, and `charter` fields to `song.ini`. It preserves the audio extension and copies the audio without decoding or re-encoding it. The user is responsible for selecting a format supported by their Clone Hero installation.
 
-- Read Chiptune Champion `.trk` files.
-- [x] Convert available difficulties (Rookie, Medium, Expert) into an intermediate tick-based chart model.
-- [x] Serialize the intermediate model as Clone Hero `.chart` data (offset policy remains explicit/unvalidated).
-- Preserve note lanes, chords, sustains, and tempo changes; determine a documented policy for source strum metadata.
-- [x] Provide a command-line interface.
-- Produce a standalone Windows x64 executable that does not require users to install Go.
-- Consider a graphical interface only after timing validation.
+The user has tested three generated charts in Clone Hero: Brave Dragon and Tension play correctly; Pixelated Rainbow is recognized but has a reported timing problem. Timing alignment is still under investigation. Do not treat the current zero-offset policy as universally correct.
+
+## CLI usage
+
+### Export a complete Clone Hero song folder
+
+```powershell
+chart-trk-converter.exe -in "Pixelated Rainbow.trk" -audio "Pixelated Rainbow.ogg" -out-dir "Clone Hero Songs" -name "Pixelated Rainbow" -artist "Artist" -charter "Your Name"
+```
+
+This creates:
+
+```text
+Clone Hero Songs/
+└── Artist - Pixelated Rainbow/
+    ├── notes.chart
+    ├── song.ini
+    └── song.ogg
+```
+
+The original audio file is not modified. If the target song folder already exists, export is refused rather than overwriting it.
+
+### Export only a .chart file
+
+```powershell
+chart-trk-converter.exe -in "song.trk" -out "notes.chart" -name "Song" -artist "Artist" -charter "Your Name"
+```
+
+The chart-only mode remains available for compatibility.
+
+### Options
+
+- `-in`: source Chiptune Champion `.trk` file (required).
+- `-audio`: source audio file; enables complete song-folder export.
+- `-out-dir`: parent directory in which the `Artist - Song Name` folder is created.
+- `-out`: destination `.chart` file for chart-only mode.
+- `-name`: song name (required).
+- `-artist`: song artist (required).
+- `-charter`: chart author (required).
+- `-offset`: explicit Clone Hero `[Song]` `Offset` in seconds (default `0`). It is not inferred from the TRK editor pixel offset or first BPM marker.
+
+Use either `-audio` plus `-out-dir`, or `-out`; do not combine the two output modes.
 
 ## Development
 
-The converter is written in Go. The initial implementation prioritizes a well-tested format reader and timing conversion before adding a user interface.
+The converter is written in Go. The GUI is a future goal; it should reuse the same conversion and export packages rather than contain its own conversion logic.
 
-Run the tests:
+Run tests:
 
 ```sh
 go test ./...
 ```
 
-Compile all packages on Windows:
+Compile all packages:
 
 ```sh
 go build ./...
 ```
 
-Build and run locally:
-
-```sh
-go run ./cmd/chart-trk-converter -in input.trk -out output.chart
-```
-
-Build a Windows x64 executable from any platform with Go installed:
+Build a standalone Windows x64 executable:
 
 ```sh
 GOOS=windows GOARCH=amd64 go build -trimpath -ldflags="-s -w" -o chart-trk-converter.exe ./cmd/chart-trk-converter
 ```
 
-The distributed Windows executable does not require Go to be installed. See the CLI usage section below for optional metadata and offset flags.
-
-## CLI usage
-
-```text
-chart-trk-converter -in input.trk -out output.chart [options]
-```
-
-Required:
-- `-in`: source `.trk` file.
-- `-out`: destination `.chart` file.
-
-Optional:
-- `-name`: song name.
-- `-artist`: song artist.
-- `-charter`: chart author.
-- `-offset`: explicit Clone Hero `[Song] Offset` in seconds (default `0`). This is not inferred from the TRK editor pixel offset or the first BPM marker.
-
-Example:
-
-```sh
-chart-trk-converter -in "Brave Dragon.trk" -out "Brave Dragon.chart" -name "Brave Dragon" -artist "Artist"
-```
-
-The CLI does not alter or rename the input. It reports parse, conversion, and write errors to stderr and returns a non-zero exit code on failure.
+The distributed executable does not require Go to be installed. GitHub Actions also builds and uploads a Windows x64 workflow artifact.
 
 ## Documentation
 
