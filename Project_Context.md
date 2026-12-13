@@ -1,8 +1,8 @@
 # Project Context — Chart and TRK Converter
 
-Last updated: 2026-12-12
+Last updated: 2026-12-13
 
-> Current status: TRK reader, intermediate model, tempo conversion, Clone Hero `.chart` writer, and CLI are implemented. The CLI has argument-validation tests and an end-to-end conversion test using a synthetic TRK fixture. Windows x64 CI artifact generation is verified (workflow run `49038143822`, artifact `chart-trk-converter-windows-x64`). Real Clone Hero playback validation remains pending.
+ > Current status: the CLI supports chart-only output and complete Clone Hero song-folder export. Exporter and CLI end-to-end tests pass on Ubuntu and Windows (workflow run `49061136857`). A Windows x64 executable artifact `chart-trk-converter-windows-x64` was uploaded successfully. User playback validation: Brave Dragon and Tension work; Pixelated Rainbow is recognized but has a timing issue. Timing alignment remains unresolved.
 
 This file is the handoff document for continuing development in another chat or development session. Update it in every project commit that changes code, tests, build configuration, or project decisions. Keep it factual: distinguish implemented behavior, verified results, assumptions, and open questions.
 
@@ -20,7 +20,7 @@ Repository: https://github.com/matepore/Chart-and-TRK-Converter
 
 - Deliver a compiled Windows x64 `.exe`; source compilation can remain optional for end users.
 - Do not use Python for the distributed application.
-- Prioritize correctness and automated tests over an early GUI.
+- Prioritize correctness and automated tests over an early GUI.\n- Complete song-folder export creates `<Artist> - <Song Name>/notes.chart`, `song.ini`, and `song.<original audio extension>`.\n- `song.ini` currently contains `[song]`, `name`, `artist`, and `charter`; the user's example includes optional fields `album`, `genre`, `year`, `song_length`, `diff_guitar`, `preview_start_time`, `icon`, and `count`.\n- Audio is copied byte-for-byte without decoding or re-encoding. The user selects a format supported by Clone Hero.\n- The future GUI should let the user browse for the `.trk` and audio files and invoke the same conversion/export core as the CLI.
 - Keep project-specific format handling separate from generic timing/chart-writing code where practical.
 - Do not guess at timing or offset behavior. Validate it against real songs and Clone Hero playback.
 - Preserve source note data where possible; do not silently snap or discard data.
@@ -247,3 +247,58 @@ See [docs/CHART_WRITER.md](docs/CHART_WRITER.md). The writer emits 4/4 time sign
 ## 14. CLI end-to-end test
 
 `cmd/chart-trk-converter/main_test.go` builds a synthetic version-601 TRK payload in memory, runs the CLI, and checks the generated chart. At 120 BPM, a note at 1.0 s from a tick-zero origin maps to tick 384 at 192 TPQ; a 0.5 s sustain maps to 192 ticks. The fixture includes a 47-pixel editor offset and verifies that the default Clone Hero `[Song] Offset` remains zero. Expected note tick is 384 and sustain length is 192 at 120 BPM and 192 TPQ. No copyrighted sample files are included.
+
+
+## 15. Complete song-folder export — 2026-12-13
+
+New package `internal/songpackage`:
+- `Export(chartData, audioPath, outputRoot, metadata)` creates `<Artist> - <Song Name>`.
+- Output files are `notes.chart`, `song.ini`, and `song<original extension>`.
+- `song.ini` currently writes a lower-case `[song]` section and `name`, `artist`, and `charter` keys, following the style of the user's supplied example.
+- Audio is copied byte-for-byte, with no decoding or re-encoding.
+- Folder names replace Windows-invalid path characters and prefix reserved Windows device names.
+- Existing destination folders are not overwritten. Files are staged in a temporary sibling folder and published by rename only after all three files have been written.
+- Current optional song.ini fields are not written. The user's example includes `album`, `genre`, `year`, `song_length`, `diff_guitar`, `preview_start_time`, `icon`, and `count`; determine which are appropriate/defaultable before adding them.
+
+CLI now supports two mutually exclusive modes:
+```powershell
+# Complete song folder
+chart-trk-converter.exe -in "song.trk" -audio "song.ogg" -out-dir "Clone Hero Songs" -name "Song" -artist "Artist" -charter "Charter"
+
+# Chart only (legacy mode)
+chart-trk-converter.exe -in "song.trk" -out "notes.chart" -name "Song" -artist "Artist" -charter "Charter"
+```
+`-offset` remains available in both modes and is written to the chart's `[Song]` section. The complete-folder mode currently ignores the audio extension's compatibility; it preserves the extension and does not validate codecs. User must select a Clone Hero-compatible file.
+
+Tests cover package structure, metadata, byte-identical audio, no-overwrite behavior, sanitization, invalid metadata/audio, and CLI package-mode end-to-end behavior.
+
+CI run `49061136857` for commit `e637f898a3ee8d7b807da881773812c94be64ceb` completed successfully on Ubuntu and Windows; Windows x64 artifact `chart-trk-converter-windows-x64` uploaded (artifact ID `16653972542`). This validates the exporter and CLI test/build at that commit.
+
+## 16. User-supplied Clone Hero files and Pixelated Rainbow timing — 2026-12-13
+
+Dropbox user files:
+- `/notes.chart`: Pixelated Rainbow chart generated by the converter.
+- `/song.ini`: a typical Clone Hero example.
+
+The supplied `song.ini` uses:
+```ini
+[song]
+name = ...
+artist = ...
+album = ...
+genre = ...
+year = ...
+charter = ...
+song_length = ...
+diff_guitar = ...
+preview_start_time = ...
+icon = ...
+count = ...
+```
+Only the first four fields are currently generated (section + name, artist, charter); optional metadata needs deliberate defaults or user input.
+
+The supplied Pixelated Rainbow `notes.chart` has `Offset = 0`, `Resolution = 192`, and a single `B 100000` tempo event at tick zero. First Expert note is tick 3073. The source TRK has one BPM marker at 100 BPM at 0.3133333333 s and first Expert note at 9.9158333333 s. At 100 BPM and 192 TPQ, tick 3073 represents 9.603125 s, about 0.312708 s earlier than the source note timestamp. This is consistent with the current converter subtracting the first BPM marker time when anchoring chart tick zero. It does not by itself prove the exact in-game correction or explain every reported ahead/behind note. Do not change the default offset without a controlled Clone Hero test comparing explicit offset variants.
+
+The source timestamps are not perfectly quantized to a single grid; some notes deviate locally. Do not snap notes to a grid or change tempo globally without evidence.
+
+The user reports that Brave Dragon and Tension play correctly with Name, Artist, and Charter supplied, while Pixelated Rainbow's timing is sometimes ahead and sometimes behind. Keep the timing problem open.
