@@ -97,13 +97,13 @@ func Parse(r io.Reader) (*Track, error) {
 	for row := 0; row < bpmGrid.height; row++ {
 		event := BPMChange{Time: bpmGrid.at(0, row), BPM: bpmGrid.at(1, row)}
 		if !finite(event.Time) {
-			return nil, fmt.Errorf("BPM event %d has a non-finite time", row)
+			return nil, fmt.Errorf("BPM marker %d (grid row %d) has a non-finite timestamp", row+1, row)
 		}
 		if !finite(event.BPM) || event.BPM <= 0 {
-			return nil, fmt.Errorf("BPM event %d has an invalid BPM: %v", row, event.BPM)
+			return nil, fmt.Errorf("BPM marker %d (grid row %d) has an invalid BPM value %v; expected a finite value greater than zero", row+1, row, event.BPM)
 		}
 		if row > 0 && event.Time <= track.BPMChanges[row-1].Time {
-			return nil, fmt.Errorf("BPM event times are not strictly increasing at row %d", row)
+			return nil, fmt.Errorf("BPM marker %d at %.9f seconds is not after the previous marker at %.9f seconds", row+1, event.Time, track.BPMChanges[row-1].Time)
 		}
 		track.BPMChanges = append(track.BPMChanges, event)
 	}
@@ -146,6 +146,7 @@ func readTrackSection(r io.Reader) (map[string]string, bool, error) {
 	values := make(map[string]string)
 	inTrack, found := false, false
 	lineNumber := 0
+	keyLines := make(map[string]int)
 
 	for scanner.Scan() {
 		lineNumber++
@@ -177,9 +178,10 @@ func readTrackSection(r io.Reader) (map[string]string, bool, error) {
 			}
 			value = unquoted
 		}
-		if _, duplicate := values[key]; duplicate {
-			return nil, found, fmt.Errorf("duplicate Track key %q", key)
+		if previousLine, duplicate := keyLines[key]; duplicate {
+			return nil, found, fmt.Errorf("duplicate Track key %q on line %d (first declared on line %d)", key, lineNumber, previousLine)
 		}
+		keyLines[key] = lineNumber
 		values[key] = value
 	}
 	if err := scanner.Err(); err != nil {
@@ -243,16 +245,16 @@ func decodeNotes(g *grid) ([]Note, error) {
 		time, laneValue := g.at(x, 0), g.at(x, 1)
 		sustain, strumValue := g.at(x, 2), g.at(x, 3)
 		if !finite(time) {
-			return nil, fmt.Errorf("note column %d has a non-finite time", x)
+			return nil, fmt.Errorf("note %d (grid column %d) has a non-finite timestamp", x, x)
 		}
 		if !finite(laneValue) || laneValue != math.Trunc(laneValue) || laneValue < 0 || laneValue > 4 {
-			return nil, fmt.Errorf("note column %d has an invalid lane: %v", x, laneValue)
+			return nil, fmt.Errorf("note at %.9f seconds (grid column %d) has invalid lane %v; expected an integer from 0 to 4", time, x, laneValue)
 		}
 		if !finite(sustain) || sustain < 0 {
-			return nil, fmt.Errorf("note column %d has an invalid sustain duration: %v", x, sustain)
+			return nil, fmt.Errorf("note at %.9f seconds (grid column %d, lane %d) has invalid sustain duration %v; expected a finite non-negative value", time, x, int(laneValue), sustain)
 		}
 		if !finite(strumValue) || (strumValue != -1 && strumValue != 0 && strumValue != 1) {
-			return nil, fmt.Errorf("note column %d has an invalid strum mode: %v", x, strumValue)
+			return nil, fmt.Errorf("note at %.9f seconds (grid column %d, lane %d) has invalid strum mode %v; expected -1, 0, or 1", time, x, int(laneValue), strumValue)
 		}
 		// Preserve the serialized column order. The editor generally inserts
 		// notes in time order, but inspected saved tracks contain out-of-order
