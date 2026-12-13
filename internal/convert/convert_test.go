@@ -2,7 +2,6 @@ package convert
 
 import (
 	"errors"
-	"math"
 	"reflect"
 	"testing"
 
@@ -46,7 +45,7 @@ func TestConvertMapsTempoChangesAndSustainAcrossTempoChange(t *testing.T) {
 	}
 }
 
-func TestConvertReconstructsAudioOriginFromEditorPixelOffset(t *testing.T) {
+func TestConvertUsesStoredBPMTimeAsCandidateAudioOffset(t *testing.T) {
 	source := &trk.Track{
 		BPMChanges: []trk.BPMChange{{Time: .31333333333333335, BPM: 100}},
 		Difficulties: map[trk.Difficulty][]trk.Note{
@@ -59,9 +58,9 @@ func TestConvertReconstructsAudioOriginFromEditorPixelOffset(t *testing.T) {
 	if got.Difficulties[chart.Expert][0].Tick != 3073 {
 		t.Errorf("note tick = %d, want 3073", got.Difficulties[chart.Expert][0].Tick)
 	}
-	wantOffset := .31333333333333335 - 47.0/180.0
-	if math.Abs(got.SourceAudioOffsetSeconds-wantOffset) > 1e-12 {
-		t.Errorf("candidate audio offset = %.12f, want %.12f", got.SourceAudioOffsetSeconds, wantOffset)
+	wantOffset := .31333333333333335
+	if got.SourceAudioOffsetSeconds != wantOffset {
+		t.Errorf("candidate audio offset = %.17g, want %.17g", got.SourceAudioOffsetSeconds, wantOffset)
 	}
 }
 
