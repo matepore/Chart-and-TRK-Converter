@@ -358,3 +358,29 @@ Suggested next development work after CI passes:
 2. Review output-folder and metadata edge cases, including Unicode and reserved Windows names.
 3. Add a proper release workflow/versioning so users can download the Windows executable without navigating workflow artifacts.
 4. Once CLI behavior is stable, begin GUI planning around selecting a TRK, selecting audio, entering metadata, choosing output folder, and showing conversion errors.
+
+
+## 19. Validation and diagnostics hardening — feature/validation-and-diagnostics
+
+Work is being developed on branch `feature/validation-and-diagnostics`, based on the then-current `main`. It has not been merged.
+
+Implemented in this branch:
+- `internal/trk`: duplicate Track keys now report both the duplicate line and original declaration line. BPM marker validation reports marker index, timestamp, and prior marker timestamp. Note validation reports timestamp, grid column, lane, and the invalid field. Existing behavior preserving serialized note column order is unchanged.
+- `internal/timing`: nil tempo-map receivers are handled explicitly; non-finite accumulated beat/tick values and signed 64-bit tick overflow are rejected rather than converted silently. Tick overflow is checked again after rounding.
+- `internal/convert`: validates source note fields even when callers construct `trk.Track` directly rather than using the parser; reports difficulty, note index, timestamp, and sustain endpoint context. Detects sustain endpoint overflow before tempo conversion.
+- `internal/chartwriter`: reports invalid tempo marker indices and values, validates BPM integer representability, rejects duplicate notes in the same lane at the same tick, validates sustain tick addition overflow, and reports writer I/O errors with context. A nil writer has a dedicated error.
+- `internal/songpackage`: reports the exact invalid metadata field, rejects blank required metadata and line breaks, checks audio source regular-file status, uses explicit errors for empty chart/missing output root/unsafe folder name, and rejects generated folder names longer than 180 Unicode code points. Existing staging-and-rename publication and no-overwrite behavior remain.
+- CLI: trims whitespace for required input/name/artist/charter checks, detects existing-file aliases (including hard links/symlinks) for input/output collisions, rejects an output directory in chart-only mode, and adds more contextual filesystem diagnostics.
+- README and intermediate-model documentation updated to describe implemented validation and remaining playback/strum questions.
+- Added writer and timing tests for duplicate notes, nil writer, nil tempo map, and tick overflow.
+
+Important: this branch has not yet been compiled or tested in a local Go runtime, and no CI run has verified it. Before merging, run `gofmt`, `go test ./...`, `go test -race ./...` where supported, `go vet ./...`, and Windows x64 build. Inspect CI on this branch after opening a PR; the current CI workflow triggers on pushes to `main` and pull requests targeting `main`.
+
+Potential follow-up review points:
+1. Confirm that rejecting duplicate same-lane/same-tick notes matches the source format and Clone Hero's intended chord representation; relax only if real source files demonstrate otherwise.
+2. Review the 180-character output-folder limit against the actual Windows path budget and destination-root length; this is a conservative guard, not a complete long-path solution.
+3. Consider changing the INI scanner's 32 MiB maximum into a named/documented limit and a more explicit oversized-line diagnostic.
+4. Improve CLI diagnostics consistently for open/close/parse/convert/write/export failures and test them.
+5. Add Windows-specific tests for reserved names, trailing dots/spaces, Unicode, and file alias detection.
+6. Update docs/TRK_FORMAT.md with the exact parser validation rules once behavior is settled.
+7. Validate malformed and edge-case fixtures without committing copyrighted sample songs.
