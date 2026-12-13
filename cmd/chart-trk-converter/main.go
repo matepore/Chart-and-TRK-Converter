@@ -28,12 +28,14 @@ func run(args []string, stdout, stderr io.Writer) int {
 	name := flags.String("name", "", "song name (required)")
 	artist := flags.String("artist", "", "song artist (required)")
 	charter := flags.String("charter", "", "chart author (required)")
-	offset := flags.Float64("offset", 0, "Clone Hero [Song] Offset in seconds (default: 0)")
+	offset := flags.Float64("offset", 0, "explicit Clone Hero [Song] Offset in seconds (default: 0)")
+	autoOffset := flags.Bool("auto-offset", false, "use the candidate audio origin reconstructed from the TRK editor pixel offset")
 	flags.Usage = func() {
 		fmt.Fprintln(stderr, "Convert a Chiptune Champion .trk file to a Clone Hero chart or complete song folder.")
 		fmt.Fprintln(stderr, "\nUsage:")
 		fmt.Fprintln(stderr, "  Chart only: chart-trk-converter -in input.trk -out output.chart -name NAME -artist ARTIST -charter CHARTER [options]")
 		fmt.Fprintln(stderr, "  Song folder: chart-trk-converter -in input.trk -audio song.ogg -out-dir OUTPUT -name NAME -artist ARTIST -charter CHARTER [options]")
+		fmt.Fprintln(stderr, "  Timing: add -auto-offset to test the TRK-derived candidate offset; -offset overrides it and cannot be combined.")
 		fmt.Fprintln(stderr, "\nOptions:")
 		flags.PrintDefaults()
 	}
@@ -58,6 +60,12 @@ func run(args []string, stdout, stderr io.Writer) int {
 	if !packageMode && (*output == "" || *outputDir != "") {
 		flags.Usage()
 		fmt.Fprintln(stderr, "\nError: chart-only mode requires -out and cannot use -out-dir.")
+		return 2
+	}
+	offsetExplicit := false
+	flags.Visit(func(f *flag.Flag) { if f.Name == "offset" { offsetExplicit = true } })
+	if *autoOffset && offsetExplicit {
+		fmt.Fprintln(stderr, "Error: -auto-offset cannot be combined with -offset.")
 		return 2
 	}
 	if *name == "" || *artist == "" || *charter == "" {
@@ -117,9 +125,14 @@ func run(args []string, stdout, stderr io.Writer) int {
 		return 1
 	}
 
+	chartOffset := *offset
+	if *autoOffset {
+		chartOffset = converted.SourceAudioOffsetSeconds
+	}
+
 	var chartData bytes.Buffer
 	if err := chartwriter.Write(&chartData, converted, chartwriter.Options{
-		Name: *name, Artist: *artist, Charter: *charter, OffsetSeconds: *offset,
+		Name: *name, Artist: *artist, Charter: *charter, OffsetSeconds: chartOffset,
 	}); err != nil {
 		fmt.Fprintf(stderr, "write chart: %v\n", err)
 		return 1
