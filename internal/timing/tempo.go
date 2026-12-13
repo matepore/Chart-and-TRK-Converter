@@ -111,7 +111,11 @@ func (m *TempoMap) TickAt(seconds float64) (int64, error) {
 	if math.IsInf(ticks, 0) || math.IsNaN(ticks) || ticks >= math.Ldexp(1, 63) {
 		return 0, ErrTickOverflow
 	}
-	return int64(math.Round(ticks)), nil
+	rounded := math.Round(ticks)
+	if rounded >= math.Ldexp(1, 63) {
+		return 0, ErrTickOverflow
+	}
+	return int64(rounded), nil
 }
 
 func (m *TempoMap) TempoTicks() []int64 {
