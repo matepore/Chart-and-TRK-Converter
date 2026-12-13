@@ -86,7 +86,7 @@ func TestRunRequiresSongMetadata(t *testing.T) {
 
 func TestRunRejectsSameInputAndOutputPath(t *testing.T) {
 	var stdout, stderr bytes.Buffer
-	if code := run([]string{"-in", "same.trk", "-out", "same.trk"}, &stdout, &stderr); code != 2 {
+	if code := run([]string{"-in", "same.trk", "-out", "same.trk", "-name", "Song", "-artist", "Artist", "-charter", "Charter"}, &stdout, &stderr); code != 2 {
 		t.Fatalf("exit code = %d, want 2", code)
 	}
 }
