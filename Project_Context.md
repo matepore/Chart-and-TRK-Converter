@@ -2,7 +2,7 @@
 
 Last updated: 2026-12-13
 
- > Current status: the CLI supports chart-only output and complete Clone Hero song-folder export. The CLI also has an experimental `-auto-offset` mode that writes the first stored TRK BPM marker time to Clone Hero `[Song] Offset`; default behavior remains zero. The user has confirmed that complete song-folder export works in a new-song test. Timing still requires Clone Hero playback validation. Latest offset-option CI run: see GitHub commit `83b8750734049f7f54fb8ffb781d8d4eabfbd189` and later documentation commits; do not use the older workflow run as validation of this new code.
+ > Current status: the CLI supports chart-only output and complete Clone Hero song-folder export. The CLI also has an experimental `-auto-offset` mode that writes the first stored TRK BPM marker time to Clone Hero `[Song] Offset`; default behavior remains zero. The user has confirmed that complete song-folder export works in a new-song test. Timing still requires Clone Hero playback validation. Timing offset remains an opt-in experiment; do not use it as the default. Current metadata/CLI validation is running in GitHub Actions run `49067444643` (commit `472e60ce7911806e96954af44ee9f10f5bd03604`).
 
 This file is the handoff document for continuing development in another chat or development session. Update it in every project commit that changes code, tests, build configuration, or project decisions. Keep it factual: distinguish implemented behavior, verified results, assumptions, and open questions.
 
@@ -106,7 +106,7 @@ The converter currently uses the first BPM marker as provisional tick zero. It r
 
 `Write` serializes the intermediate model as UTF-8 `.chart` text with CRLF endings. It writes `[Song]`, `[SyncTrack]`, an empty `[Events]` section, and Easy/Medium/Expert Single guitar sections. Rookie maps to Easy; lanes 0–4 map directly to the five guitar frets. BPM values are rounded to integer thousandths. Notes and tempo events are sorted on copies, not in the source model.
 
-The writer takes `Options.OffsetSeconds` explicitly and writes it as `[Song] Offset`; its zero value is zero seconds. It does not derive this value from TRK offset pixels or the first BPM marker. It emits 4/4 at tick zero because no time-signature data has been found in the source format; this is a display/default assumption. Source strum modes are not serialized because no safe semantic mapping to Clone Hero modifiers has been validated.
+The writer takes `Options.OffsetSeconds` explicitly and writes it as `[Song] Offset`; its zero value is zero seconds. The CLI has an experimental opt-in `-auto-offset` mode using the first stored BPM marker timestamp, but it is not the default. It emits 4/4 at tick zero because no time-signature data has been found in the source format; this is a display/default assumption. Source strum modes are not serialized because no safe semantic mapping to Clone Hero modifiers has been validated.
 
 The writer rejects invalid charts, negative ticks, invalid lanes/sustains, invalid metadata line breaks, and tempo changes that collapse to the same integer tick.
 
@@ -306,7 +306,7 @@ preview_start_time = ...
 icon = ...
 count = ...
 ```
-Only the first four fields are currently generated (section + name, artist, charter); optional metadata needs deliberate defaults or user input.
+Required fields are generated, and optional fields are emitted only when supplied through CLI flags. Empty optional values are omitted.
 
 The supplied Pixelated Rainbow `notes.chart` has `Offset = 0`, `Resolution = 192`, and a single `B 100000` tempo event at tick zero. First Expert note is tick 3073. The source TRK has one BPM marker at 100 BPM at 0.3133333333 s and first Expert note at 9.9158333333 s. At 100 BPM and 192 TPQ, tick 3073 represents 9.603125 s, about 0.312708 s earlier than the source note timestamp. This is consistent with the current converter subtracting the first BPM marker time when anchoring chart tick zero. It does not by itself prove the exact in-game correction or explain every reported ahead/behind note. Do not change the default offset without a controlled Clone Hero test comparing explicit offset variants.
 
@@ -351,7 +351,7 @@ The song-package exporter now supports optional Clone Hero `song.ini` fields:
 
 The CLI end-to-end test supplies all optional metadata and checks that the resulting INI contains each field. The package tests check field ordering and rejection of invalid numeric metadata.
 
-Current CI for the combined metadata and CLI fixture fixes is run 72, commit `7f2f99f8c8371ee52f117e63fde5d5db63edaa76`; check the latest GitHub Actions status before treating it as validated. The README was updated in commit `7f2f99f8c8371ee52f117e63fde5d5db63edaa76`.
+CI run 75 for commit `472e60ce7911806e96954af44ee9f10f5bd03604` includes the corrected CLI fixture, optional metadata tests, and Windows/Linux builds. It was in progress at the time of this context update; check its final result before calling this change validated. The README documents the optional fields and current timing status.
 
 Suggested next development work after CI passes:
 1. Add richer validation and clearer diagnostics for invalid or unsupported TRK files.
