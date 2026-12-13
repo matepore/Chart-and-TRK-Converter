@@ -12,9 +12,12 @@ import (
 )
 
 var (
-	ErrInvalidMetadata = errors.New("song metadata must be non-empty and contain no line breaks")
+	ErrInvalidMetadata = errors.New("song metadata is invalid")
 	ErrInvalidAudio = errors.New("audio source must be a regular file with an extension")
 	ErrOutputExists = errors.New("song output directory already exists")
+	ErrEmptyChart = errors.New("chart data is empty")
+	ErrMissingOutputRoot = errors.New("output root is required")
+	ErrUnsafeFolderName = errors.New("song metadata produces an empty output folder name")
 )
 
 type Metadata struct {
@@ -35,43 +38,46 @@ type Metadata struct {
 // Audio bytes are copied unchanged; the original file is never modified.
 func Export(chartData []byte, audioPath, outputRoot string, metadata Metadata) (string, error) {
 	if len(chartData) == 0 {
-		return "", errors.New("chart data is empty")
+		return "", ErrEmptyChart
 	}
 	if err := validateMetadata(metadata); err != nil {
 		return "", err
 	}
 	if strings.TrimSpace(outputRoot) == "" {
-		return "", errors.New("output root is required")
+		return "", ErrMissingOutputRoot
 	}
 	ext := filepath.Ext(audioPath)
-	if ext == "" {
+	if ext == "" || strings.TrimSpace(audioPath) == "" {
 		return "", ErrInvalidAudio
 	}
 	info, err := os.Stat(audioPath)
 	if err != nil {
-		return "", fmt.Errorf("stat audio source: %w", err)
+		return "", fmt.Errorf("inspect audio source %q: %w", audioPath, err)
 	}
 	if !info.Mode().IsRegular() {
-		return "", ErrInvalidAudio
+		return "", fmt.Errorf("%w: %q is not a regular file", ErrInvalidAudio, audioPath)
 	}
 
 	folder := safeFolderName(metadata.Artist + " - " + metadata.Name)
 	if folder == "" {
-		return "", errors.New("song metadata produces an empty output folder name")
+		return "", fmt.Errorf("%w; artist and song name do not form a valid Windows folder name", ErrUnsafeFolderName)
+	}
+	if len([]rune(folder)) > 180 {
+		return "", fmt.Errorf("%w: generated folder name is %d characters; maximum is 180", ErrUnsafeFolderName, len([]rune(folder)))
 	}
 	if err := os.MkdirAll(outputRoot, 0755); err != nil {
-		return "", fmt.Errorf("create output root: %w", err)
+		return "", fmt.Errorf("create output root %q: %w", outputRoot, err)
 	}
 	finalDir := filepath.Join(outputRoot, folder)
 	if _, err := os.Lstat(finalDir); err == nil {
 		return "", fmt.Errorf("%w: %s", ErrOutputExists, finalDir)
 	} else if !os.IsNotExist(err) {
-		return "", fmt.Errorf("inspect output directory: %w", err)
+		return "", fmt.Errorf("inspect output directory %q: %w", finalDir, err)
 	}
 
 	stageDir, err := os.MkdirTemp(outputRoot, ".chart-trk-converter-*")
 	if err != nil {
-		return "", fmt.Errorf("create staging directory: %w", err)
+		return "", fmt.Errorf("create staging directory in %q: %w", outputRoot, err)
 	}
 	defer os.RemoveAll(stageDir)
 
@@ -82,34 +88,42 @@ func Export(chartData []byte, audioPath, outputRoot string, metadata Metadata) (
 		return "", fmt.Errorf("write song.ini: %w", err)
 	}
 	if err := copyFile(audioPath, filepath.Join(stageDir, "song"+ext)); err != nil {
-		return "", fmt.Errorf("copy song audio: %w", err)
+		return "", fmt.Errorf("copy audio source %q: %w", audioPath, err)
 	}
 	if err := os.Rename(stageDir, finalDir); err != nil {
 		if _, statErr := os.Lstat(finalDir); statErr == nil {
 			return "", fmt.Errorf("%w: %s", ErrOutputExists, finalDir)
 		}
-		return "", fmt.Errorf("publish song directory: %w", err)
+		return "", fmt.Errorf("publish song directory %q: %w", finalDir, err)
 	}
 	return finalDir, nil
 }
 
 func validateMetadata(m Metadata) error {
-	required := []string{m.Name, m.Artist, m.Charter}
-	optional := []string{m.Album, m.Genre, m.Year, m.SongLength, m.DiffGuitar, m.PreviewStartTime, m.Icon, m.Count}
-	for _, value := range append(required, optional...) {
-		if strings.ContainsAny(value, "\r\n") {
-			return ErrInvalidMetadata
+	required := []struct{name, value string}{
+		{"name", m.Name}, {"artist", m.Artist}, {"charter", m.Charter},
+	}
+	optional := []struct{name, value string}{
+		{"album", m.Album}, {"genre", m.Genre}, {"year", m.Year}, {"song_length", m.SongLength},
+		{"diff_guitar", m.DiffGuitar}, {"preview_start_time", m.PreviewStartTime}, {"icon", m.Icon}, {"count", m.Count},
+	}
+	for _, field := range append(required, optional...) {
+		if strings.ContainsAny(field.value, "\r\n") {
+			return fmt.Errorf("%w: %s must not contain line breaks", ErrInvalidMetadata, field.name)
 		}
 	}
-	for _, value := range required {
-		if strings.TrimSpace(value) == "" {
-			return ErrInvalidMetadata
+	for _, field := range required {
+		if strings.TrimSpace(field.value) == "" {
+			return fmt.Errorf("%w: %s is required and must not be blank", ErrInvalidMetadata, field.name)
 		}
 	}
-	for _, value := range []string{m.SongLength, m.DiffGuitar, m.PreviewStartTime, m.Count} {
-		if value != "" {
-			if _, err := strconv.ParseUint(value, 10, 64); err != nil {
-				return ErrInvalidMetadata
+	for _, field := range []struct{name, value string}{
+		{"song_length", m.SongLength}, {"diff_guitar", m.DiffGuitar},
+		{"preview_start_time", m.PreviewStartTime}, {"count", m.Count},
+	} {
+		if field.value != "" {
+			if _, err := strconv.ParseUint(field.value, 10, 64); err != nil {
+				return fmt.Errorf("%w: %s must be a non-negative base-10 integer (got %q)", ErrInvalidMetadata, field.name, field.value)
 			}
 		}
 	}
