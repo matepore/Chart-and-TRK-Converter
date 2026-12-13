@@ -7,6 +7,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 )
 
@@ -19,7 +20,15 @@ var (
 type Metadata struct {
 	Name string
 	Artist string
+	Album string
+	Genre string
+	Year string
 	Charter string
+	SongLength string
+	DiffGuitar string
+	PreviewStartTime string
+	Icon string
+	Count string
 }
 
 // Export creates <Artist> - <Name>/{notes.chart,song.ini,song.<extension>}.
@@ -85,19 +94,52 @@ func Export(chartData []byte, audioPath, outputRoot string, metadata Metadata) (
 }
 
 func validateMetadata(m Metadata) error {
-	for _, value := range []string{m.Name, m.Artist, m.Charter} {
-		if strings.TrimSpace(value) == "" || strings.ContainsAny(value, "\r\n") {
+	required := []string{m.Name, m.Artist, m.Charter}
+	optional := []string{m.Album, m.Genre, m.Year, m.SongLength, m.DiffGuitar, m.PreviewStartTime, m.Icon, m.Count}
+	for _, value := range append(required, optional...) {
+		if strings.ContainsAny(value, "\r\n") {
 			return ErrInvalidMetadata
+		}
+	}
+	for _, value := range required {
+		if strings.TrimSpace(value) == "" {
+			return ErrInvalidMetadata
+		}
+	}
+	for _, value := range []string{m.SongLength, m.DiffGuitar, m.PreviewStartTime, m.Count} {
+		if value != "" {
+			if _, err := strconv.ParseUint(value, 10, 64); err != nil {
+				return ErrInvalidMetadata
+			}
 		}
 	}
 	return nil
 }
 
 func iniText(m Metadata) string {
-	return "[song]\r\n" +
-		"name = " + m.Name + "\r\n" +
-		"artist = " + m.Artist + "\r\n" +
-		"charter = " + m.Charter + "\r\n"
+	var b strings.Builder
+	b.WriteString("[song]\r\n")
+	writeINIField(&b, "name", m.Name)
+	writeINIField(&b, "artist", m.Artist)
+	writeINIField(&b, "album", m.Album)
+	writeINIField(&b, "genre", m.Genre)
+	writeINIField(&b, "year", m.Year)
+	writeINIField(&b, "charter", m.Charter)
+	writeINIField(&b, "song_length", m.SongLength)
+	writeINIField(&b, "diff_guitar", m.DiffGuitar)
+	writeINIField(&b, "preview_start_time", m.PreviewStartTime)
+	writeINIField(&b, "icon", m.Icon)
+	writeINIField(&b, "count", m.Count)
+	return b.String()
+}
+
+func writeINIField(b *strings.Builder, key, value string) {
+	if value != "" {
+		b.WriteString(key)
+		b.WriteString(" = ")
+		b.WriteString(value)
+		b.WriteString("\r\n")
+	}
 }
 
 func safeFolderName(value string) string {
