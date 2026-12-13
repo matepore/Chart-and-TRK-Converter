@@ -107,7 +107,7 @@ func TestRunAutoOffsetUsesFirstStoredBPMTime(t *testing.T) {
 	output := filepath.Join(dir, "result.chart")
 	bpm := testGrid(2, 1, []float64{0.31333333333333335, 100})
 	notes := testGrid(2, 4, []float64{-1, -1, -1, -1, 9.915833333333333, 2, 0, -1})
-	raw := fmt.Sprintf("[Track]\\noffset=\\"47\\"\\nbpm=\\"%s\\"\\nexpert=\\"%s\\"\\n", bpm, notes)
+	raw := fmt.Sprintf("[Track]\noffset=\"47\"\nbpm=\"%s\"\nexpert=\"%s\"\n", bpm, notes)
 	if err := os.WriteFile(input, []byte(raw), 0600); err != nil { t.Fatal(err) }
 
 	var stdout, stderr bytes.Buffer
