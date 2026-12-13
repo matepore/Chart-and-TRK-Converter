@@ -54,18 +54,18 @@ func TestINITextIncludesOptionalMetadataInCloneHeroOrder(t *testing.T) {
 		Charter: "Charter", SongLength: "350206", DiffGuitar: "2",
 		PreviewStartTime: "154450", Icon: "example", Count: "0",
 	})
-	want := "[song]\\r\\n" +
-		"name = Song\\r\\n" +
-		"artist = Artist\\r\\n" +
-		"album = Album\\r\\n" +
-		"genre = Rock\\r\\n" +
-		"year = 2026\\r\\n" +
-		"charter = Charter\\r\\n" +
-		"song_length = 350206\\r\\n" +
-		"diff_guitar = 2\\r\\n" +
-		"preview_start_time = 154450\\r\\n" +
-		"icon = example\\r\\n" +
-		"count = 0\\r\\n"
+	want := "[song]\r\n" +
+		"name = Song\r\n" +
+		"artist = Artist\r\n" +
+		"album = Album\r\n" +
+		"genre = Rock\r\n" +
+		"year = 2026\r\n" +
+		"charter = Charter\r\n" +
+		"song_length = 350206\r\n" +
+		"diff_guitar = 2\r\n" +
+		"preview_start_time = 154450\r\n" +
+		"icon = example\r\n" +
+		"count = 0\r\n"
 	if got != want { t.Fatalf("INI text = %q, want %q", got, want) }
 }
 
