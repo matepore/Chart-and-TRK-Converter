@@ -82,7 +82,7 @@ The Windows desktop GUI is built with Wails v2.17.0 and plain HTML, CSS, and Jav
 
 ### Build prerequisites
 
-- Go 1.23 or newer.
+- Go 1.25.0 or newer (required by Wails v2.17.0).
 - Wails CLI v2.17.0.
 - MinGW-w64 GCC (64-bit).
 - Microsoft Edge WebView2 Runtime.

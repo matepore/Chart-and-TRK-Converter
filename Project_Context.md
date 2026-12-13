@@ -59,7 +59,7 @@ Repository: https://github.com/matepore/Chart-and-TRK-Converter
 
 Module: `github.com/matepore/Chart-and-TRK-Converter`
 
-Go version declared in `go.mod`: 1.23.
+Go version declared in `go.mod`: 1.25.0 (required by Wails v2.17.0).
 
 ## 4. Implemented components
 
@@ -391,7 +391,7 @@ Potential follow-up review points:
 Development branch: feature/wails-gui, created from main commit a6758087863877935cc0370b107fe606563b7d26.
 
 ### Decisions
-- Use Wails v2.17.0, Go 1.23, and plain HTML/CSS/JavaScript without a frontend framework.
+- Use Wails v2.17.0, Go 1.25.0, and plain HTML/CSS/JavaScript without a frontend framework.
 - The complete GUI is English-only: window title, labels, controls, dialogs, status messages, and errors.
 - Keep the existing CLI and its behavior. The GUI is a separate Windows executable.
 - Use Wails native file dialogs for TRK, audio, chart output, and output directory selection.
@@ -427,14 +427,14 @@ The `feature/wails-gui` branch contains the first Windows GUI implementation and
 - The future reverse conversion remains unimplemented. Keep format readers/writers separate around the neutral chart model.
 
 ### Windows build requirements
-- Go 1.23 and Wails CLI v2.17.0.
+- Go 1.25.0 or newer and Wails CLI v2.17.0.
 - MinGW-w64 GCC for the Windows Wails build.
 - Microsoft Edge WebView2 Runtime on the target machine.
 - `wails build -platform windows/amd64 -webview2 embed -clean` is the documented GUI build command. Embedding the WebView2 loader/bootstrapper does not bundle the full WebView2 Runtime.
 
 ### CI and release behavior
 - CI runs on Ubuntu and Windows for pushes to `main` and `feature/**` branches, and for pull requests targeting `main`.
-- The Windows job installs MinGW-w64 and the matching Wails CLI, then builds both the CLI and GUI executables. The GUI build uses the Wails CLI, not a plain `go build -o` command.
+- The Windows job installs MinGW-w64 through the MSYS2 UCRT64 environment and the matching Wails CLI, then builds both the CLI and GUI executables. The GUI build uses the Wails CLI, not a plain `go build -o` command.
 - The tagged release workflow builds both Windows x64 executables and includes both in `SHA256SUMS.txt`.
 - Workflow correctness and output paths must be confirmed by actual GitHub Actions runs. Do not describe the GUI as release-ready until those builds pass and it has been tested on Windows with WebView2 Runtime.
 
