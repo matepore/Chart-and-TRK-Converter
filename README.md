@@ -31,7 +31,7 @@ Clone Hero Songs/
     └── song.ogg
 ```
 
-The output folder is not overwritten if it already exists.
+The output folder is not overwritten if it already exists. Files are first written to a temporary staging folder and published only after the chart, metadata, and audio copy are complete.
 
 ### Optional song.ini metadata
 
@@ -63,6 +63,14 @@ chart-trk-converter.exe -in "song.trk" -out "notes.chart" -name "Song Name" -art
 - `-auto-offset`: experimental candidate based on the first stored TRK BPM marker. Cannot be combined with `-offset`.
 
 Pixelated Rainbow's timing issue is not considered solved. If another unrelated TRK shows similar behavior, compare the files before changing the conversion policy.
+
+## Validation and error messages
+
+The converter validates the TRK container and version-601 grid payload before conversion. It checks BPM marker ordering and values, note timestamps, lanes, sustain durations, and source strum values. Error messages identify the affected grid, BPM marker, note column, difficulty, or file path where possible. Notes are not required to be serialized in timestamp order; the reader preserves their original order and the conversion stage sorts a separate copy.
+
+The chart writer checks tempo range and tick collisions, note lane/tick/sustain ranges, duplicate notes in the same lane at the same tick, and metadata line breaks. The song exporter validates required metadata, numeric `song.ini` fields, audio-file type, and Windows-safe output folder names. Existing song folders are never overwritten.
+
+CLI argument/configuration errors return exit code 2; file, parsing, conversion, and export failures return exit code 1. The tool validates and converts the complete TRK before writing a chart or publishing a song folder.
 
 ## Development
 
