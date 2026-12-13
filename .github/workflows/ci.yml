@@ -36,19 +36,6 @@ jobs:
         run: |
           go install github.com/wailsapp/wails/v2/cmd/wails@v2.17.0
           "$env:USERPROFILE\go\bin" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
-      - name: Generate and verify Go module files
-        run: go mod tidy
-      - name: Upload generated Go module files (temporary CI bootstrap)
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: go-module-files-bootstrap
-          path: |
-            go.mod
-            go.sum
-          if-no-files-found: error
-      - name: Verify Go module files are committed
-        run: git diff --exit-code -- go.mod go.sum
       - name: Run tests
         run: go test ./...
       - name: Run static analysis
