@@ -63,6 +63,40 @@ func TestRunConvertsSyntheticTRKEndToEnd(t *testing.T) {
 	}
 }
 
+
+func TestRunExportsCompleteSongFolder(t *testing.T) {
+	dir := t.TempDir()
+	input := filepath.Join(dir, "source.trk")
+	audio := filepath.Join(dir, "source.ogg")
+	output := filepath.Join(dir, "songs")
+	bpm := testGrid(2, 1, []float64{0, 120})
+	notes := testGrid(2, 4, []float64{-1, -1, -1, -1, 1, 2, 0.5, -1})
+	raw := fmt.Sprintf("[Track]\\noffset=\\"0\\"\\nbpm=\\"%s\\"\\nexpert=\\"%s\\"\\n", bpm, notes)
+	if err := os.WriteFile(input, []byte(raw), 0600); err != nil { t.Fatal(err) }
+	audioBytes := []byte("original audio bytes")
+	if err := os.WriteFile(audio, audioBytes, 0600); err != nil { t.Fatal(err) }
+
+	var stdout, stderr bytes.Buffer
+	code := run([]string{"-in", input, "-audio", audio, "-out-dir", output, "-name", "Synthetic", "-artist", "Test Artist", "-charter", "Test Charter"}, &stdout, &stderr)
+	if code != 0 { t.Fatalf("exit code = %d, stderr = %s", code, stderr.String()) }
+	songDir := filepath.Join(output, "Test Artist - Synthetic")
+	for _, name := range []string{"notes.chart", "song.ini", "song.ogg"} {
+		if _, err := os.Stat(filepath.Join(songDir, name)); err != nil { t.Errorf("missing %s: %v", name, err) }
+	}
+	copied, err := os.ReadFile(filepath.Join(songDir, "song.ogg"))
+	if err != nil { t.Fatal(err) }
+	if !bytes.Equal(copied, audioBytes) { t.Fatal("audio bytes changed") }
+	if !strings.Contains(stdout.String(), "Exported") { t.Errorf("missing export success message: %s", stdout.String()) }
+}
+
+func TestRunRejectsConflictingOutputModes(t *testing.T) {
+	var stdout, stderr bytes.Buffer
+	args := []string{"-in", "source.trk", "-out", "out.chart", "-audio", "song.ogg", "-out-dir", "songs", "-name", "Song", "-artist", "Artist", "-charter", "Charter"}
+	if code := run(args, &stdout, &stderr); code != 2 {
+		t.Fatalf("exit code = %d, want 2", code)
+	}
+}
+
 func TestRunRequiresInputAndOutput(t *testing.T) {
 	var stdout, stderr bytes.Buffer
 	if code := run(nil, &stdout, &stderr); code != 2 {
