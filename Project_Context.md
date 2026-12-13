@@ -362,7 +362,7 @@ Suggested next development work after CI passes:
 
 ## 19. Validation and diagnostics hardening — feature/validation-and-diagnostics
 
-Work is being developed on branch `feature/validation-and-diagnostics`, based on the then-current `main`. It has not been merged.
+Merged into `main` through PR #1 using squash merge. Merge commit: `bac5731094dfc23adab3ee23587a8d0c70429a6d`. The PR head was `3928da4aae6449c091722825aca34d3b01bb1be4`.
 
 Implemented in this branch:
 - `internal/trk`: duplicate Track keys now report both the duplicate line and original declaration line. BPM marker validation reports marker index, timestamp, and prior marker timestamp. Note validation reports timestamp, grid column, lane, and the invalid field. Existing behavior preserving serialized note column order is unchanged.
@@ -374,7 +374,7 @@ Implemented in this branch:
 - README and intermediate-model documentation updated to describe implemented validation and remaining playback/strum questions.
 - Added writer and timing tests for duplicate notes, nil writer, nil tempo map, and tick overflow.
 
-The initial branch head `3cfe502eb10b64e55c3030f63eca425b50be2cb3` passed GitHub Actions run #80 on Ubuntu and Windows (`go test ./...`, `go build ./...`, and Windows x64 executable build). Subsequent filename-validation changes are being rechecked. CI has been extended to run `go vet ./...` on both operating systems and `go test -race ./...` on Linux.
+Final PR head `3928da4aae6449c091722825aca34d3b01bb1be4` passed GitHub Actions run #87 on Ubuntu and Windows. Both jobs passed `go test ./...`, `go vet ./...`, and `go build ./...`; Linux also passed `go test -race ./...`; Windows successfully built and uploaded the x64 executable. The PR was squash-merged into `main` as `bac5731094dfc23adab3ee23587a8d0c70429a6d`.
 
 Potential follow-up review points:
 1. Confirm that rejecting duplicate same-lane/same-tick notes matches the source format and Clone Hero's intended chord representation; relax only if real source files demonstrate otherwise.
@@ -382,5 +382,5 @@ Potential follow-up review points:
 3. Consider changing the INI scanner's 32 MiB maximum into a named/documented limit and a more explicit oversized-line diagnostic.
 4. Improve CLI diagnostics consistently for open/close/parse/convert/write/export failures and test them.
 5. Add/retain Windows-specific tests for reserved names, trailing dots/spaces, Unicode, and file alias detection; run these on the Windows CI job.
-6. Update docs/TRK_FORMAT.md with the exact parser validation rules once behavior is settled.
+6. `docs/TRK_FORMAT.md` now documents the reader's current validation rules; update it alongside future parser behavior changes.
 7. Validate malformed and edge-case fixtures without committing copyrighted sample songs.
