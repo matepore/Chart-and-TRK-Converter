@@ -73,7 +73,18 @@ func TestRunRequiresInputAndOutput(t *testing.T) {
 	}
 }
 
-func TestRunRequiresSongMetadata(t *testing.T) {\n\tvar stdout, stderr bytes.Buffer\n\tcode := run([]string{"-in", "input.trk", "-out", "output.chart"}, &stdout, &stderr)\n\tif code != 2 { t.Fatalf("exit code = %d, want 2", code) }\n\tif !strings.Contains(stderr.String(), "-name, -artist, and -charter are required") { t.Fatalf("unexpected error: %s", stderr.String()) }\n}\n\nfunc TestRunRejectsSameInputAndOutputPath(t *testing.T) {
+func TestRunRequiresSongMetadata(t *testing.T) {
+	var stdout, stderr bytes.Buffer
+	code := run([]string{"-in", "input.trk", "-out", "output.chart"}, &stdout, &stderr)
+	if code != 2 {
+		t.Fatalf("exit code = %d, want 2", code)
+	}
+	if !strings.Contains(stderr.String(), "-name, -artist, and -charter are required") {
+		t.Fatalf("unexpected error: %s", stderr.String())
+	}
+}
+
+func TestRunRejectsSameInputAndOutputPath(t *testing.T) {
 	var stdout, stderr bytes.Buffer
 	if code := run([]string{"-in", "same.trk", "-out", "same.trk"}, &stdout, &stderr); code != 2 {
 		t.Fatalf("exit code = %d, want 2", code)
