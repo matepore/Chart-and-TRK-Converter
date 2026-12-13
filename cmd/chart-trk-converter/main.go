@@ -29,7 +29,7 @@ func run(args []string, stdout, stderr io.Writer) int {
 	artist := flags.String("artist", "", "song artist (required)")
 	charter := flags.String("charter", "", "chart author (required)")
 	offset := flags.Float64("offset", 0, "explicit Clone Hero [Song] Offset in seconds (default: 0)")
-	autoOffset := flags.Bool("auto-offset", false, "use the candidate audio origin reconstructed from the TRK editor pixel offset")
+	autoOffset := flags.Bool("auto-offset", false, "use the first stored BPM marker time as a candidate Clone Hero offset")
 	flags.Usage = func() {
 		fmt.Fprintln(stderr, "Convert a Chiptune Champion .trk file to a Clone Hero chart or complete song folder.")
 		fmt.Fprintln(stderr, "\nUsage:")
