@@ -22,9 +22,9 @@ func run(args []string, stdout, stderr io.Writer) int {
 	flags.SetOutput(stderr)
 	input := flags.String("in", "", "input Chiptune Champion .trk file")
 	output := flags.String("out", "", "output Clone Hero .chart file")
-	name := flags.String("name", "", "song name (optional)")
-	artist := flags.String("artist", "", "song artist (optional)")
-	charter := flags.String("charter", "", "chart author (optional)")
+	name := flags.String("name", "", "song name (required)")
+	artist := flags.String("artist", "", "song artist (required)")
+	charter := flags.String("charter", "", "chart author (required)")
 	offset := flags.Float64("offset", 0, "Clone Hero [Song] Offset in seconds (default: 0)")
 	flags.Usage = func() {
 		fmt.Fprintln(stderr, "Convert a Chiptune Champion .trk file to a Clone Hero .chart file.")
