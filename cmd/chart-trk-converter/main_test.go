@@ -33,7 +33,10 @@ func TestRunConvertsSyntheticTRKEndToEnd(t *testing.T) {
 		-1, -1, -1, -1,
 		1, 2, 0.5, -1,
 	})
-	raw := fmt.Sprintf("[Track]\noffset=\"47\"\nbpm=\"%s\"\nexpert=\"%s\"\n", bpm, notes)
+	raw := fmt.Sprintf(`[Track]
+offset="47"
+bpm="%s"
+expert="%s"`, bpm, notes)
 	if err := os.WriteFile(input, []byte(raw), 0600); err != nil {
 		t.Fatal(err)
 	}
