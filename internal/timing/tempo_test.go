@@ -54,3 +54,14 @@ func TestRejectInvalidTempoMaps(t *testing.T) {
 		if _, err := NewTempoMap(events,192); err == nil { t.Errorf("case %d: expected error",i) }
 	}
 }
+
+func TestTickAtRejectsOverflowAndNilMap(t *testing.T) {
+	if _, err := (*TempoMap)(nil).TickAt(1); !errors.Is(err, ErrNilTempoMap) {
+		t.Fatalf("nil map error = %v, want ErrNilTempoMap", err)
+	}
+	m, err := NewTempoMap([]TempoEvent{{Time: 0, BPM: 1e300}}, DefaultResolution)
+	if err != nil { t.Fatal(err) }
+	if _, err := m.TickAt(1e300); !errors.Is(err, ErrTickOverflow) {
+		t.Fatalf("overflow error = %v, want ErrTickOverflow", err)
+	}
+}
