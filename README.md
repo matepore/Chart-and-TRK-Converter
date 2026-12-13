@@ -86,7 +86,11 @@ Build a standalone Windows x64 executable:
 GOOS=windows GOARCH=amd64 go build -trimpath -ldflags="-s -w" -o chart-trk-converter.exe ./cmd/chart-trk-converter
 ```
 
-GitHub Actions tests on Ubuntu and Windows and uploads a Windows x64 executable artifact.
+GitHub Actions tests on Ubuntu and Windows and uploads a Windows x64 executable artifact. A tagged-release workflow also builds the standalone executable and publishes it with a SHA-256 checksum.
+
+## Downloading a release
+
+When a version is ready for distribution, a Git tag beginning with `v` (for example, `v0.1.0`) triggers the release workflow. It runs the tests, builds `chart-trk-converter-windows-x64.exe`, calculates `SHA256SUMS.txt`, and publishes both files in a GitHub Release. No release has been published by this workflow yet.
 
 ## Documentation
 
