@@ -7,8 +7,8 @@ import (
 	"io"
 	"os"
 	"path/filepath"
-	"strings"
 	"strconv"
+	"strings"
 	"unicode/utf16"
 )
 
@@ -34,7 +34,7 @@ type Metadata struct {
 	Icon string
 }
 
-// Export creates <Artist> - <Name>/{notes.chart,song.ini,song.<extension>}.
+// Export creates <Artist> - <Name> (<Charter>)/{notes.chart,song.ini,song.<extension>}.
 // Audio bytes are copied unchanged; the original file is never modified.
 func Export(chartData []byte, audioPath, outputRoot string, metadata Metadata) (string, error) {
 	if len(chartData) == 0 {
@@ -155,7 +155,7 @@ func writeINIField(b *strings.Builder, key, value string) {
 
 func validateFolderName(folder string) error {
 	if folder == "" {
-		return fmt.Errorf("%w; artist and song name do not form a valid Windows folder name", ErrUnsafeFolderName)
+		return fmt.Errorf("%w; artist, song name, and charter do not form a valid Windows folder name", ErrUnsafeFolderName)
 	}
 	if units := len(utf16.Encode([]rune(folder))); units > 255 {
 		return fmt.Errorf("%w: generated folder name is %d UTF-16 code units; Windows allows at most 255", ErrUnsafeFolderName, units)
