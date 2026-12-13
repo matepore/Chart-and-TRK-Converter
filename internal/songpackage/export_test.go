@@ -144,14 +144,20 @@ func errorsIs(err, target error) bool {
 	return false
 }
 
-func TestSafeFolderNameUsesWindowsUTF16ComponentLimit(t *testing.T) {
-	if got := len(utf16.Encode([]rune(safeFolderName(strings.Repeat("a", 255))))); got != 255 {
-		t.Fatalf("ASCII name length = %d UTF-16 units, want 255", got)
+func TestValidateFolderNameUsesWindowsUTF16ComponentLimit(t *testing.T) {
+	if err := validateFolderName(strings.Repeat("a", 255)); err != nil {
+		t.Fatalf("255 ASCII UTF-16 units should be accepted: %v", err)
 	}
-	if got := len(utf16.Encode([]rune(safeFolderName(strings.Repeat("😀", 127))))); got != 254 {
-		t.Fatalf("supplementary Unicode name length = %d UTF-16 units, want 254", got)
+	if err := validateFolderName(strings.Repeat("😀", 127)); err != nil {
+		t.Fatalf("254 supplementary-character UTF-16 units should be accepted: %v", err)
 	}
-	if got := len(utf16.Encode([]rune(safeFolderName(strings.Repeat("😀", 128))))); got != 256 {
-		t.Fatalf("long supplementary Unicode name length = %d UTF-16 units, want 256", got)
+	if err := validateFolderName(strings.Repeat("😀", 128)); !errorsIs(err, ErrUnsafeFolderName) {
+		t.Fatalf("256 UTF-16 units error = %v, want ErrUnsafeFolderName", err)
+	}
+	if err := validateFolderName(""); !errorsIs(err, ErrUnsafeFolderName) {
+		t.Fatalf("empty folder error = %v, want ErrUnsafeFolderName", err)
+	}
+	if got := len(utf16.Encode([]rune(strings.Repeat("😀", 128)))); got != 256 {
+		t.Fatalf("test fixture has %d UTF-16 units, want 256", got)
 	}
 }
