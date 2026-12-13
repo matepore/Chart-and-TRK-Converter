@@ -7,6 +7,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"strings"
 
 	"github.com/matepore/Chart-and-TRK-Converter/internal/chartwriter"
 	"github.com/matepore/Chart-and-TRK-Converter/internal/convert"
@@ -100,10 +101,10 @@ func run(args []string, stdout, stderr io.Writer) int {
 			return 2
 		}
 		if info, statErr := os.Stat(outputPath); statErr == nil && info.IsDir() {
-			fmt.Fprintf(stderr, "Error: output path %q is a directory; specify a .chart file path.\\n", *output)
+			fmt.Fprintf(stderr, "Error: output path %q is a directory; specify a .chart file path.\n", *output)
 			return 2
 		} else if statErr != nil && !os.IsNotExist(statErr) {
-			fmt.Fprintf(stderr, "inspect output path %q: %v\\n", outputPath, statErr)
+			fmt.Fprintf(stderr, "inspect output path %q: %v\n", outputPath, statErr)
 			return 1
 		}
 	} else {
@@ -120,13 +121,13 @@ func run(args []string, stdout, stderr io.Writer) int {
 
 	inputFile, err := os.Open(inputPath)
 	if err != nil {
-		fmt.Fprintf(stderr, "open input: %v\n", err)
+		fmt.Fprintf(stderr, "open TRK input %q: %v\n", *input, err)
 		return 1
 	}
 	track, parseErr := trk.Parse(inputFile)
 	closeErr := inputFile.Close()
 	if parseErr != nil {
-		fmt.Fprintf(stderr, "parse TRK: %v\n", parseErr)
+		fmt.Fprintf(stderr, "invalid TRK file %q: %v\n", *input, parseErr)
 		return 1
 	}
 	if closeErr != nil {
@@ -149,7 +150,7 @@ func run(args []string, stdout, stderr io.Writer) int {
 	if err := chartwriter.Write(&chartData, converted, chartwriter.Options{
 		Name: *name, Artist: *artist, Charter: *charter, OffsetSeconds: chartOffset,
 	}); err != nil {
-		fmt.Fprintf(stderr, "write chart: %v\n", err)
+		fmt.Fprintf(stderr, "prepare chart output: %v\n", err)
 		return 1
 	}
 
@@ -165,7 +166,7 @@ func run(args []string, stdout, stderr io.Writer) int {
 		fmt.Fprintf(stdout, "Exported %s -> %s\n", *input, dir)
 	} else {
 		if err := os.WriteFile(outputPath, chartData.Bytes(), 0644); err != nil {
-			fmt.Fprintf(stderr, "write output: %v\n", err)
+			fmt.Fprintf(stderr, "write chart output %q: %v\n", *output, err)
 			return 1
 		}
 		fmt.Fprintf(stdout, "Converted %s -> %s\n", *input, *output)
