@@ -384,3 +384,32 @@ Potential follow-up review points:
 5. Add/retain Windows-specific tests for reserved names, trailing dots/spaces, Unicode, and file alias detection; run these on the Windows CI job.
 6. `docs/TRK_FORMAT.md` now documents the reader's current validation rules; update it alongside future parser behavior changes.
 7. Validate malformed and edge-case fixtures without committing copyrighted sample songs.
+
+
+## 12. GUI implementation — Wails v2
+
+Development branch: feature/wails-gui, created from main commit a6758087863877935cc0370b107fe606563b7d26.
+
+### Decisions
+- Use Wails v2.17.0, Go 1.23, and plain HTML/CSS/JavaScript without a frontend framework.
+- The complete GUI is English-only: window title, labels, controls, dialogs, status messages, and errors.
+- Keep the existing CLI and its behavior. The GUI is a separate Windows executable.
+- Use Wails native file dialogs for TRK, audio, chart output, and output directory selection.
+- Reuse the same application conversion service from both CLI and GUI. The service coordinates the existing TRK parser, intermediate chart conversion, Clone Hero writer, and song-folder exporter.
+- Keep the intermediate chart model format-neutral. Future .chart-to-.trk support should be added as a separate source/destination path.
+
+### Current GUI scope
+- Select a Chiptune Champion .trk source.
+- Export either a standalone Clone Hero .chart file or a complete song folder with original audio.
+- Enter required song name, artist, and charter metadata.
+- Enter optional Clone Hero metadata.
+- Choose default zero offset, a manual offset, or the experimental first-BPM-marker offset.
+- The interface is written entirely in English.
+
+### Future work
+- Implement a Clone Hero .chart reader and a Chiptune Champion .trk writer, then add reverse conversion.
+- Validate GUI behavior and packaging on Windows 10/11 with WebView2 Runtime.
+- Verify Wails v2 build, CI, and release artifact paths before considering the GUI ready for distribution.
+
+### Attribution guidance
+The README strongly recommends crediting the original charter in the Clone Hero charter field. When the original charter of a Chiptune Champion song is unknown, the README asks users to credit Blake Garner. This is user-provided attribution guidance, not a claim independently verified by the project.

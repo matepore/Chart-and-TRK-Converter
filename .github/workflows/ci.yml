@@ -31,13 +31,18 @@ jobs:
         run: go test -race ./...
       - name: Compile all packages
         run: go build ./...
-      - name: Build Windows x64 executable
+      - name: Build Windows x64 CLI executable
         if: runner.os == 'Windows'
         run: go build -trimpath -ldflags="-s -w" -o chart-trk-converter.exe ./cmd/chart-trk-converter
+      - name: Build Windows x64 GUI executable
+        if: runner.os == 'Windows'
+        run: go build -trimpath -ldflags="-s -w" -o chart-trk-converter-gui.exe ./cmd/chart-trk-converter-gui
       - name: Upload Windows x64 executable
         if: runner.os == 'Windows'
         uses: actions/upload-artifact@v4
         with:
           name: chart-trk-converter-windows-x64
-          path: chart-trk-converter.exe
+          path: |
+            chart-trk-converter.exe
+            chart-trk-converter-gui.exe
           if-no-files-found: error

@@ -15,6 +15,8 @@ The user has tested four songs: three converted successfully without reported ti
 
 The CLI includes an experimental `-auto-offset` option, which uses the first stored BPM marker timestamp as a candidate `[Song] Offset`. It remains opt-in and is not recommended as a default until validated in Clone Hero.
 
+A Wails v2 graphical application is being developed alongside the CLI. The GUI uses the same Go conversion pipeline and its entire interface is in English.
+
 ## Export a complete Clone Hero song folder
 
 ```powershell
@@ -32,6 +34,8 @@ Clone Hero Songs/
 ```
 
 The output folder is not overwritten if it already exists. Files are first written to a temporary staging folder and published only after the chart, metadata, and audio copy are complete.
+
+**Charter credit:** We strongly recommend entering the original charter in the charter field. If you do not know whom to credit for the original Chiptune Champion songs, please credit **Blake Garner**.
 
 ### Optional song.ini metadata
 
@@ -72,9 +76,28 @@ The chart writer checks tempo range and tick collisions, note lane/tick/sustain 
 
 CLI argument/configuration errors return exit code 2; file, parsing, conversion, and export failures return exit code 1. The tool validates and converts the complete TRK before writing a chart or publishing a song folder.
 
+## Graphical application
+
+The Windows GUI is built with Wails v2.17.0 and uses plain HTML, CSS, and JavaScript (no frontend framework). It shares the same Go conversion service as the CLI.
+
+Development prerequisites: Go 1.23+, the Wails v2 CLI, and the Microsoft Edge WebView2 Runtime. From the GUI project directory, run:
+
+```powershell
+cd cmd/chart-trk-converter-gui
+wails dev
+```
+
+To build the GUI executable:
+
+```powershell
+wails build -platform windows/amd64
+```
+
+The GUI currently supports TRK-to-CHART conversion. Reverse .chart-to-.trk conversion is a planned future direction and is not implemented yet.
+
 ## Development
 
-The converter is written in Go. The future GUI should reuse the same conversion and song-package export packages rather than implement separate conversion logic.
+The converter is written in Go. Format readers and writers should remain separate from the shared intermediate chart model so additional conversion directions can be added without duplicating conversion logic.
 
 Run tests:
 

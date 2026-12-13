@@ -1,0 +1,48 @@
+//go:build windows
+
+package main
+
+import (
+	"context"
+
+	"github.com/matepore/Chart-and-TRK-Converter/internal/application"
+	"github.com/wailsapp/wails/v2/pkg/runtime"
+)
+
+type App struct { ctx context.Context }
+
+func NewApp() *App { return &App{} }
+func (a *App) startup(ctx context.Context) { a.ctx = ctx }
+
+func (a *App) SelectTRKFile() (string, error) {
+	return runtime.OpenFileDialog(a.ctx, runtime.OpenDialogOptions{
+		Title: "Select a Chiptune Champion track",
+		Filters: []runtime.FileFilter{{DisplayName: "TRK files (*.trk)", Pattern: "*.trk"}},
+	})
+}
+
+func (a *App) SelectAudioFile() (string, error) {
+	return runtime.OpenFileDialog(a.ctx, runtime.OpenDialogOptions{
+		Title: "Select song audio",
+		Filters: []runtime.FileFilter{
+			{DisplayName: "Audio files", Pattern: "*.ogg;*.mp3;*.wav;*.flac;*.opus;*.m4a;*.aac;*.wma"},
+			{DisplayName: "All files", Pattern: "*.*"},
+		},
+	})
+}
+
+func (a *App) SelectChartOutput() (string, error) {
+	return runtime.SaveFileDialog(a.ctx, runtime.SaveDialogOptions{
+		Title: "Save Clone Hero chart",
+		DefaultFilename: "notes.chart",
+		Filters: []runtime.FileFilter{{DisplayName: "Clone Hero chart (*.chart)", Pattern: "*.chart"}},
+	})
+}
+
+func (a *App) SelectOutputDirectory() (string, error) {
+	return runtime.OpenDirectoryDialog(a.ctx, runtime.OpenDialogOptions{Title: "Select output directory"})
+}
+
+func (a *App) Convert(request application.Request) (application.Result, error) {
+	return application.ConvertTRKToChart(request)
+}
