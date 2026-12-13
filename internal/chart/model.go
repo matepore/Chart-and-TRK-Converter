@@ -27,9 +27,12 @@ type Note struct {
 }
 
 // Chart is the intermediate representation shared by source readers and
-// destination writers. SourceOriginSeconds is the source-audio timestamp of the first BPM marker, which anchors chart tick zero. It is not a Clone Hero [Song] Offset.
+// destination writers. SourceOriginSeconds is the timestamp of the first stored
+// BPM marker. SourceAudioOffsetSeconds removes Chiptune Champion's editor pixel
+// shift and is the candidate Clone Hero [Song] Offset for tick zero.
 type Chart struct {
 	SourceOriginSeconds float64
+	SourceAudioOffsetSeconds float64
 	Resolution   int
 	Tempos       []TempoChange
 	Difficulties map[Difficulty][]Note
