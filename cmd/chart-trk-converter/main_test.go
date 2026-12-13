@@ -71,7 +71,7 @@ func TestRunExportsCompleteSongFolder(t *testing.T) {
 	output := filepath.Join(dir, "songs")
 	bpm := testGrid(2, 1, []float64{0, 120})
 	notes := testGrid(2, 4, []float64{-1, -1, -1, -1, 1, 2, 0.5, -1})
-	raw := fmt.Sprintf("[Track]\\noffset=\\"0\\"\\nbpm=\\"%s\\"\\nexpert=\\"%s\\"\\n", bpm, notes)
+	raw := fmt.Sprintf("[Track]\noffset=\"0\"\nbpm=\"%s\"\nexpert=\"%s\"\n", bpm, notes)
 	if err := os.WriteFile(input, []byte(raw), 0600); err != nil { t.Fatal(err) }
 	audioBytes := []byte("original audio bytes")
 	if err := os.WriteFile(audio, audioBytes, 0600); err != nil { t.Fatal(err) }
