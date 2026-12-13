@@ -11,7 +11,7 @@ The Go CLI can:
 
 The output folder is named `Artist - Song Name`. The current exporter writes the minimum `[song]`, `name`, `artist`, and `charter` fields to `song.ini`. It preserves the audio extension and copies the audio without decoding or re-encoding it. The user is responsible for selecting a format supported by their Clone Hero installation.
 
-The user has tested three generated charts in Clone Hero: Brave Dragon and Tension play correctly; Pixelated Rainbow is recognized but has a reported timing problem. Timing alignment is still under investigation. Do not treat the current zero-offset policy as universally correct.
+The user has tested three generated charts in Clone Hero: Brave Dragon and Tension play correctly; Pixelated Rainbow is recognized but has a reported timing problem. Timing alignment is still under investigation. The CLI now offers an opt-in `-auto-offset` experiment that writes the first stored BPM marker time to `[Song] Offset`; the default remains zero until the user validates the result in Clone Hero.
 
 ## CLI usage
 
@@ -50,9 +50,9 @@ The chart-only mode remains available for compatibility.
 - `-name`: song name (required).
 - `-artist`: song artist (required).
 - `-charter`: chart author (required).
-- `-offset`: explicit Clone Hero `[Song]` `Offset` in seconds (default `0`). It is not inferred from the TRK editor pixel offset or first BPM marker.
+- `-offset`: explicit Clone Hero `[Song]` `Offset` in seconds (default `0`).\n- `-auto-offset`: experimental; uses the first stored BPM marker timestamp as `[Song] Offset`. It cannot be combined with `-offset`. The default remains zero because this mapping has not yet been validated in Clone Hero.
 
-Use either `-audio` plus `-out-dir`, or `-out`; do not combine the two output modes.
+Use either `-audio` plus `-out-dir`, or `-out`; do not combine the two output modes. For timing experiments, append `-auto-offset` to either command, or use `-offset SECONDS` to provide a manually selected value.
 
 ## Development
 
