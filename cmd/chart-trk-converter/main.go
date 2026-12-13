@@ -10,8 +10,8 @@ import (
 
 	"github.com/matepore/Chart-and-TRK-Converter/internal/chartwriter"
 	"github.com/matepore/Chart-and-TRK-Converter/internal/convert"
-	"github.com/matepore/Chart-and-TRK-Converter/internal/trk"\n\t"github.com/matepore/Chart-and-TRK-Converter/internal/songpackage"
 	"github.com/matepore/Chart-and-TRK-Converter/internal/songpackage"
+	"github.com/matepore/Chart-and-TRK-Converter/internal/trk"
 )
 
 func main() {
@@ -38,26 +38,28 @@ func run(args []string, stdout, stderr io.Writer) int {
 		flags.PrintDefaults()
 	}
 	if err := flags.Parse(args); err != nil {
-		if err == flag.ErrHelp { return 0 }
+		if err == flag.ErrHelp {
+			return 0
+		}
 		return 2
 	}
-\tif *input == "" {
-\t\tflags.Usage()
-\t\tfmt.Fprintln(stderr, "\\nError: -in is required.")
-\t\treturn 2
-\t}
-\tpackageMode := *audio != ""
-\tif packageMode && (*outputDir == "" || *output != "") {
-\t\tflags.Usage()
-\t\tfmt.Fprintln(stderr, "\\nError: package mode requires -audio and -out-dir, and cannot be combined with -out.")
-\t\treturn 2
-\t}
-\tif !packageMode && (*output == "" || *outputDir != "") {
-\t\tflags.Usage()
-\t\tfmt.Fprintln(stderr, "\\nError: chart-only mode requires -out and cannot use -out-dir.")
-\t\treturn 2
-\t}
+	if *input == "" {
+		flags.Usage()
+		fmt.Fprintln(stderr, "\nError: -in is required.")
+		return 2
+	}
 
+	packageMode := *audio != ""
+	if packageMode && (*outputDir == "" || *output != "") {
+		flags.Usage()
+		fmt.Fprintln(stderr, "\nError: package mode requires -audio and -out-dir, and cannot be combined with -out.")
+		return 2
+	}
+	if !packageMode && (*output == "" || *outputDir != "") {
+		flags.Usage()
+		fmt.Fprintln(stderr, "\nError: chart-only mode requires -out and cannot use -out-dir.")
+		return 2
+	}
 	if *name == "" || *artist == "" || *charter == "" {
 		flags.Usage()
 		fmt.Fprintln(stderr, "\nError: -name, -artist, and -charter are required.")
@@ -65,33 +67,55 @@ func run(args []string, stdout, stderr io.Writer) int {
 	}
 
 	inputPath, err := filepath.Abs(*input)
-	if err != nil { fmt.Fprintf(stderr, "resolve input path: %v\n", err); return 1 }
-\tvar outputPath string
-\tif !packageMode {
-\t\toutputPath, err = filepath.Abs(*output)
-\t\tif err != nil { fmt.Fprintf(stderr, "resolve output path: %v\\n", err); return 1 }
-\t\tif inputPath == outputPath {
-\t\t\tfmt.Fprintln(stderr, "Error: input and output paths must be different.")
-\t\t\treturn 2
-\t\t}
-\t} else {
-\t\taudioPath, pathErr := filepath.Abs(*audio)
-\t\tif pathErr != nil { fmt.Fprintf(stderr, "resolve audio path: %v\\n", pathErr); return 1 }
-\t\tif inputPath == audioPath {
-\t\t\tfmt.Fprintln(stderr, "Error: TRK input and audio source must be different files.")
-\t\t\treturn 2
-\t\t}
-\t}
+	if err != nil {
+		fmt.Fprintf(stderr, "resolve input path: %v\n", err)
+		return 1
+	}
+
+	var outputPath string
+	if !packageMode {
+		outputPath, err = filepath.Abs(*output)
+		if err != nil {
+			fmt.Fprintf(stderr, "resolve output path: %v\n", err)
+			return 1
+		}
+		if inputPath == outputPath {
+			fmt.Fprintln(stderr, "Error: input and output paths must be different.")
+			return 2
+		}
+	} else {
+		audioPath, pathErr := filepath.Abs(*audio)
+		if pathErr != nil {
+			fmt.Fprintf(stderr, "resolve audio path: %v\n", pathErr)
+			return 1
+		}
+		if inputPath == audioPath {
+			fmt.Fprintln(stderr, "Error: TRK input and audio source must be different files.")
+			return 2
+		}
+	}
 
 	inputFile, err := os.Open(inputPath)
-	if err != nil { fmt.Fprintf(stderr, "open input: %v\n", err); return 1 }
+	if err != nil {
+		fmt.Fprintf(stderr, "open input: %v\n", err)
+		return 1
+	}
 	track, parseErr := trk.Parse(inputFile)
 	closeErr := inputFile.Close()
-	if parseErr != nil { fmt.Fprintf(stderr, "parse TRK: %v\n", parseErr); return 1 }
-	if closeErr != nil { fmt.Fprintf(stderr, "close input: %v\n", closeErr); return 1 }
+	if parseErr != nil {
+		fmt.Fprintf(stderr, "parse TRK: %v\n", parseErr)
+		return 1
+	}
+	if closeErr != nil {
+		fmt.Fprintf(stderr, "close input: %v\n", closeErr)
+		return 1
+	}
 
 	converted, err := convert.Convert(track)
-	if err != nil { fmt.Fprintf(stderr, "convert track: %v\n", err); return 1 }
+	if err != nil {
+		fmt.Fprintf(stderr, "convert track: %v\n", err)
+		return 1
+	}
 
 	var chartData bytes.Buffer
 	if err := chartwriter.Write(&chartData, converted, chartwriter.Options{
@@ -100,22 +124,22 @@ func run(args []string, stdout, stderr io.Writer) int {
 		fmt.Fprintf(stderr, "write chart: %v\n", err)
 		return 1
 	}
-\tif packageMode {
-\t\tdir, exportErr := songpackage.Export(chartData.Bytes(), *audio, *outputDir, songpackage.Metadata{
-\t\t\tName: *name, Artist: *artist, Charter: *charter,
-\t\t})
-\t\tif exportErr != nil {
-\t\t\tfmt.Fprintf(stderr, "export song folder: %v\\n", exportErr)
-\t\t\treturn 1
-\t\t}
-\t\tfmt.Fprintf(stdout, "Exported %s -> %s\\n", *input, dir)
-\t} else {
-\t\tif err := os.WriteFile(outputPath, chartData.Bytes(), 0644); err != nil {
-\t\t\tfmt.Fprintf(stderr, "write output: %v\\n", err)
-\t\t\treturn 1
-\t\t}
-\t\tfmt.Fprintf(stdout, "Converted %s -> %s\\n", *input, *output)
-\t}
 
+	if packageMode {
+		dir, exportErr := songpackage.Export(chartData.Bytes(), *audio, *outputDir, songpackage.Metadata{
+			Name: *name, Artist: *artist, Charter: *charter,
+		})
+		if exportErr != nil {
+			fmt.Fprintf(stderr, "export song folder: %v\n", exportErr)
+			return 1
+		}
+		fmt.Fprintf(stdout, "Exported %s -> %s\n", *input, dir)
+	} else {
+		if err := os.WriteFile(outputPath, chartData.Bytes(), 0644); err != nil {
+			fmt.Fprintf(stderr, "write output: %v\n", err)
+			return 1
+		}
+		fmt.Fprintf(stdout, "Converted %s -> %s\n", *input, *output)
+	}
 	return 0
 }
