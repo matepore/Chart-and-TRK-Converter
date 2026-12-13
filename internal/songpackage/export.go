@@ -60,11 +60,8 @@ func Export(chartData []byte, audioPath, outputRoot string, metadata Metadata) (
 	}
 
 	folder := safeFolderName(metadata.Artist + " - " + metadata.Name)
-	if folder == "" {
-		return "", fmt.Errorf("%w; artist and song name do not form a valid Windows folder name", ErrUnsafeFolderName)
-	}
-	if units := len(utf16.Encode([]rune(folder))); units > 255 {
-		return "", fmt.Errorf("%w: generated folder name is %d UTF-16 code units; Windows allows at most 255", ErrUnsafeFolderName, units)
+	if err := validateFolderName(folder); err != nil {
+		return "", err
 	}
 	if err := os.MkdirAll(outputRoot, 0755); err != nil {
 		return "", fmt.Errorf("create output root %q: %w", outputRoot, err)
@@ -155,6 +152,17 @@ func writeINIField(b *strings.Builder, key, value string) {
 		b.WriteString(value)
 		b.WriteString("\r\n")
 	}
+}
+
+
+func validateFolderName(folder string) error {
+	if folder == "" {
+		return fmt.Errorf("%w; artist and song name do not form a valid Windows folder name", ErrUnsafeFolderName)
+	}
+	if units := len(utf16.Encode([]rune(folder))); units > 255 {
+		return fmt.Errorf("%w: generated folder name is %d UTF-16 code units; Windows allows at most 255", ErrUnsafeFolderName, units)
+	}
+	return nil
 }
 
 func safeFolderName(value string) string {
