@@ -2,7 +2,7 @@
 
 Last updated: 2026-12-13
 
- > Current status: the CLI supports chart-only output and complete Clone Hero song-folder export. Exporter and CLI end-to-end tests pass on Ubuntu and Windows (workflow run `49061136857`). A Windows x64 executable artifact `chart-trk-converter-windows-x64` was uploaded successfully. User playback validation: Brave Dragon and Tension work; Pixelated Rainbow is recognized but has a timing issue. Timing alignment remains unresolved.
+ > Current status: the CLI supports chart-only output and complete Clone Hero song-folder export. The CLI also has an experimental `-auto-offset` mode that writes the first stored TRK BPM marker time to Clone Hero `[Song] Offset`; default behavior remains zero. The user has confirmed that complete song-folder export works in a new-song test. Timing still requires Clone Hero playback validation. Latest offset-option CI run: see GitHub commit `83b8750734049f7f54fb8ffb781d8d4eabfbd189` and later documentation commits; do not use the older workflow run as validation of this new code.
 
 This file is the handoff document for continuing development in another chat or development session. Update it in every project commit that changes code, tests, build configuration, or project decisions. Keep it factual: distinguish implemented behavior, verified results, assumptions, and open questions.
 
@@ -20,7 +20,7 @@ Repository: https://github.com/matepore/Chart-and-TRK-Converter
 
 - Deliver a compiled Windows x64 `.exe`; source compilation can remain optional for end users.
 - Do not use Python for the distributed application.
-- Prioritize correctness and automated tests over an early GUI.\n- Complete song-folder export creates `<Artist> - <Song Name>/notes.chart`, `song.ini`, and `song.<original audio extension>`.\n- `song.ini` currently contains `[song]`, `name`, `artist`, and `charter`; the user's example includes optional fields `album`, `genre`, `year`, `song_length`, `diff_guitar`, `preview_start_time`, `icon`, and `count`.\n- Audio is copied byte-for-byte without decoding or re-encoding. The user selects a format supported by Clone Hero.\n- The future GUI should let the user browse for the `.trk` and audio files and invoke the same conversion/export core as the CLI.
+- Prioritize correctness and automated tests over an early GUI.\n- The optional `-auto-offset` mode is experimental and uses the first stored BPM marker timestamp. The default output offset remains zero; never silently change it until in-game playback validates the mapping.\n- Complete song-folder export creates `<Artist> - <Song Name>/notes.chart`, `song.ini`, and `song.<original audio extension>`.\n- `song.ini` currently contains `[song]`, `name`, `artist`, and `charter`; the user's example includes optional fields `album`, `genre`, `year`, `song_length`, `diff_guitar`, `preview_start_time`, `icon`, and `count`.\n- Audio is copied byte-for-byte without decoding or re-encoding. The user selects a format supported by Clone Hero.\n- The future GUI should let the user browse for the `.trk` and audio files and invoke the same conversion/export core as the CLI.
 - Keep project-specific format handling separate from generic timing/chart-writing code where practical.
 - Do not guess at timing or offset behavior. Validate it against real songs and Clone Hero playback.
 - Preserve source note data where possible; do not silently snap or discard data.
@@ -94,11 +94,11 @@ Do not assume these modes have direct equivalents in Clone Hero. Decide and docu
 
 ### 4.2 Intermediate chart model — `internal/chart`
 
-The format-neutral model contains tempo changes and notes in ticks, per-difficulty note lists, the tick resolution, original TRK strum metadata, and `SourceOriginSeconds`, the absolute timestamp of the first BPM marker. It is not treated as Clone Hero `[Song] Offset`.
+The format-neutral model contains tempo changes and notes in ticks, per-difficulty note lists, the tick resolution, original TRK strum metadata, `SourceOriginSeconds`, and `SourceAudioOffsetSeconds`. The latter currently retains the first stored BPM marker timestamp as a candidate Clone Hero `[Song] Offset`; it is experimental and not the default.
 
 ### 4.3 TRK-to-model conversion — `internal/convert`
 
-`Convert` maps the parsed TRK track to the intermediate model using the tempo map. It converts note starts and sustain endpoints independently, preserving correct elapsed musical ticks across BPM changes. Converted note lists are stable-sorted by tick; parsed source note slices are not modified. The original strum value is retained as metadata, not treated as a Clone Hero feature.
+`Convert` maps the parsed TRK track to the intermediate model using the tempo map. It converts note starts and sustain endpoints independently, preserving correct elapsed musical ticks across BPM changes. Converted note lists are stable-sorted by tick; parsed source note slices are not modified. The original strum value is retained as metadata, not treated as a Clone Hero feature. It stores the first BPM marker time in `SourceAudioOffsetSeconds` as a candidate offset; no editor pixel offset is applied again because GML `grid_set_offset_2` already adds the pixel-derived time shift to all note and BPM timestamps.
 
 The converter currently uses the first BPM marker as provisional tick zero. It rejects notes before that origin and positive sustains that round to zero ticks at the current 192-TPQ resolution. The editor pixel offset is not applied again.
 
@@ -112,7 +112,7 @@ The writer rejects invalid charts, negative ticks, invalid lanes/sustains, inval
 
 ### 4.5 Timing foundation — `internal/timing`
 
-A `TempoMap` integrates piecewise BPM segments and maps absolute source timestamps to ticks. Default resolution is 192 ticks per quarter note.
+A `TempoMap` integrates piecewise BPM segments and maps absolute source timestamps to ticks. Default resolution is 192 ticks per quarter note. The first BPM marker time is retained separately as the candidate chart audio offset; this is not yet validated as the exact Clone Hero `[Song] Offset` behavior.
 
 For a timestamp, ticks are calculated by integrating each tempo segment from the first BPM marker to the requested time. Sustains crossing a tempo change must map their start and end timestamps independently, then subtract the ticks.
 
@@ -174,6 +174,17 @@ Sample note columns contain out-of-order timestamps:
 These counts are sample observations, not universal format rules. They are the reason the parser preserves source order and leaves sorting to the export stage.
 
 ## 6. Clone Hero target and timing decisions
+
+### 6.1 Experimental automatic offset
+
+The source GML `grid_set_offset_2` computes `diff = (new_grid_xoffset - prev_xoffset) / global.pps_default` (180 px/s) and adds `diff` to every BPM marker time and every playable note time. The saved TRK therefore already contains this shift in both grids. Do not apply `offset/180` a second time.
+
+The current optional CLI `-auto-offset` writes the first stored BPM marker timestamp to `[Song] Offset`, while default remains `0`. This candidate has not yet been verified by the user in Clone Hero. Explicit `-offset SECONDS` remains available, and `-auto-offset` cannot be combined with `-offset`.
+
+For Pixelated Rainbow, the stored first BPM marker is `0.31333333333333335` s, BPM 100, with editor offset 47 px. The reconstructed pre-editor marker time (`0.31333333333333335 - 47/180 = 0.0522222222` s) is an analytical estimate of the pre-shift timeline, but must not be used as the output chart offset while note and BPM timestamps are still taken from the shifted file. Using it would subtract the editor shift from only the playback origin and would misalign chart-relative notes. The option intentionally uses the stored marker time as the candidate.
+
+Audio onset/beat analysis of the supplied OGG suggests a tempo near 100 BPM, but automatic onset detection is not authoritative for the exact chart phase. No global tempo correction or note snapping has been applied.
+
 
 The initial target uses 192 ticks per quarter note. Clone Hero `.chart` tempo events are represented as BPM multiplied by 1000 (for example, 120 BPM is `B 120000`).
 
@@ -302,3 +313,23 @@ The supplied Pixelated Rainbow `notes.chart` has `Offset = 0`, `Resolution = 192
 The source timestamps are not perfectly quantized to a single grid; some notes deviate locally. Do not snap notes to a grid or change tempo globally without evidence.
 
 The user reports that Brave Dragon and Tension play correctly with Name, Artist, and Charter supplied, while Pixelated Rainbow's timing is sometimes ahead and sometimes behind. Keep the timing problem open.
+
+
+## 17. Experimental first-marker offset option — 2026-12-13
+
+The source GML file `gml_Script_grid_set_offset_2.gml` confirms:
+- `global.pps_default` is initialized to 180 pixels/second.
+- On editor offset change, the time delta is `(new_offset - previous_offset) / global.pps_default`.
+- The game adds that delta to every BPM marker time and every note time in Rookie, Medium, and Expert grids.
+- `track_save.gml` serializes the shifted grids and the editor offset separately.
+- Therefore, stored note/BPM times already include the editor offset. Never add or subtract `offset/180` from note/BPM timestamps a second time when converting a saved TRK.
+
+The intermediate chart model exposes `SourceAudioOffsetSeconds`, currently set to the first stored BPM marker time. The CLI offers `-auto-offset` to write that candidate to Clone Hero `[Song] Offset`. Default remains zero; explicit `-offset` and `-auto-offset` are mutually exclusive. This is an experiment only: the sign and exact Clone Hero interpretation must be confirmed in-game.
+
+For Pixelated Rainbow, the stored marker is 0.31333333333333335 s at 100 BPM, and TRK editor offset is 47 px. Subtracting 47/180 gives a theoretical pre-editor marker time of about 0.0522222222 s, but it must not be applied as output offset while chart notes remain mapped relative to the already-shifted first marker. The user should compare a generated chart with offset zero and one with `-auto-offset` in Clone Hero.
+
+The supplied Pixelated Rainbow OGG is Vorbis, 44.1 kHz, duration approximately 258.168 s. A rough automated beat estimate is near 100 BPM. This is supporting analysis only, not a replacement for gameplay synchronization tests.
+
+The current conversion retains source note-to-note timing accurately at 192 TPQ for Pixelated Rainbow; comparing 918 Expert source timestamps to corresponding chart ticks showed residuals around ±0.00125 s relative to the source tempo model. No tempo scaling or note snapping is justified by current evidence.
+
+CI must be checked for the new `-auto-offset` commits before publishing a new executable.
