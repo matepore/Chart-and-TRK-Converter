@@ -49,10 +49,6 @@ func Convert(source *trk.Track) (*chart.Chart, error) {
 		},
 		Tempos: make([]chart.TempoChange, len(sourceTempos)),
 	}
-	if source.HasOffset {
-		result.SourceAudioOffsetSeconds -= source.Offset / 180.0
-	}
-
 	for i, event := range sourceTempos {
 		tick, tickErr := tempoMap.TickAt(event.Time)
 		if tickErr != nil {
