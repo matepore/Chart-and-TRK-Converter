@@ -17,10 +17,10 @@ var (
 )
 
 // Convert converts all available difficulties to chart ticks. Tick zero is
-// anchored at the first stored source BPM marker. Chiptune Champion applies its
-// editor pixel offset to all stored note and BPM times, so the original audio
-// origin is recovered by subtracting offset / 180 seconds. The resulting value
-// is a candidate Clone Hero [Song] Offset; playback validation is still required.
+// anchored at the first stored BPM marker. Chiptune Champion has already applied
+// its editor pixel offset to the stored timestamps, so do not apply it again.
+// The first stored BPM time is retained as a candidate Clone Hero [Song] Offset;
+// its playback semantics still require validation in Clone Hero.
 func Convert(source *trk.Track) (*chart.Chart, error) {
 	if source == nil {
 		return nil, ErrNilTrack
