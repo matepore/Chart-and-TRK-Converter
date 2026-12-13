@@ -140,8 +140,7 @@ func run(args []string, stdout, stderr io.Writer) int {
 
 	var chartData bytes.Buffer
 	if err := chartwriter.Write(&chartData, converted, chartwriter.Options{
-		Name: *name, Artist: *artist, Album: *album, Genre: *genre, Year: *year, Charter: *charter,
-			SongLength: *songLength, DiffGuitar: *diffGuitar, PreviewStartTime: *previewStart, Icon: *icon, Count: *count, OffsetSeconds: chartOffset,
+		Name: *name, Artist: *artist, Charter: *charter, OffsetSeconds: chartOffset,
 	}); err != nil {
 		fmt.Fprintf(stderr, "write chart: %v\n", err)
 		return 1
@@ -149,7 +148,8 @@ func run(args []string, stdout, stderr io.Writer) int {
 
 	if packageMode {
 		dir, exportErr := songpackage.Export(chartData.Bytes(), *audio, *outputDir, songpackage.Metadata{
-			Name: *name, Artist: *artist, Charter: *charter,
+			Name: *name, Artist: *artist, Album: *album, Genre: *genre, Year: *year, Charter: *charter,
+			SongLength: *songLength, DiffGuitar: *diffGuitar, PreviewStartTime: *previewStart, Icon: *icon, Count: *count,
 		})
 		if exportErr != nil {
 			fmt.Fprintf(stderr, "export song folder: %v\n", exportErr)
