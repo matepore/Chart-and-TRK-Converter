@@ -47,6 +47,43 @@ func TestExportCreatesCloneHeroSongFolder(t *testing.T) {
 	}
 }
 
+
+func TestINITextIncludesOptionalMetadataInCloneHeroOrder(t *testing.T) {
+	got := iniText(Metadata{
+		Name: "Song", Artist: "Artist", Album: "Album", Genre: "Rock", Year: "2026",
+		Charter: "Charter", SongLength: "350206", DiffGuitar: "2",
+		PreviewStartTime: "154450", Icon: "example", Count: "0",
+	})
+	want := "[song]\\r\\n" +
+		"name = Song\\r\\n" +
+		"artist = Artist\\r\\n" +
+		"album = Album\\r\\n" +
+		"genre = Rock\\r\\n" +
+		"year = 2026\\r\\n" +
+		"charter = Charter\\r\\n" +
+		"song_length = 350206\\r\\n" +
+		"diff_guitar = 2\\r\\n" +
+		"preview_start_time = 154450\\r\\n" +
+		"icon = example\\r\\n" +
+		"count = 0\\r\\n"
+	if got != want { t.Fatalf("INI text = %q, want %q", got, want) }
+}
+
+func TestValidateMetadataRejectsInvalidOptionalNumericFields(t *testing.T) {
+	valid := Metadata{Name: "Song", Artist: "Artist", Charter: "Charter"}
+	cases := []Metadata{
+		func() Metadata { m := valid; m.SongLength = "-1"; return m }(),
+		func() Metadata { m := valid; m.DiffGuitar = "easy"; return m }(),
+		func() Metadata { m := valid; m.PreviewStartTime = "1.5"; return m }(),
+		func() Metadata { m := valid; m.Count = "one"; return m }(),
+	}
+	for i, metadata := range cases {
+		if err := validateMetadata(metadata); !errorsIs(err, ErrInvalidMetadata) {
+			t.Errorf("case %d error = %v, want ErrInvalidMetadata", i, err)
+		}
+	}
+}
+
 func TestExportRejectsExistingSongDirectory(t *testing.T) {
 	root := t.TempDir()
 	audio := filepath.Join(root, "song.mp3")
