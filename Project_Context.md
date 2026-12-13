@@ -2,7 +2,7 @@
 
 Last updated: 2026-12-13
 
- > Current status: the CLI supports chart-only output and complete Clone Hero song-folder export. The CLI also has an experimental `-auto-offset` mode that writes the first stored TRK BPM marker time to Clone Hero `[Song] Offset`; default behavior remains zero. The user has confirmed that complete song-folder export works in a new-song test. Timing still requires Clone Hero playback validation. Timing offset remains an opt-in experiment; do not use it as the default. Current metadata/CLI validation is running in GitHub Actions run `49067444643` (commit `472e60ce7911806e96954af44ee9f10f5bd03604`).
+> Current status: the CLI supports chart-only output and complete Clone Hero song-folder export. A separate Wails v2 Windows GUI is implemented on `feature/wails-gui`; it reuses the same application service. GUI packaging, CI, and Windows runtime behavior still require CI and local Windows validation. The experimental first-marker offset remains opt-in.
 
 This file is the handoff document for continuing development in another chat or development session. Update it in every project commit that changes code, tests, build configuration, or project decisions. Keep it factual: distinguish implemented behavior, verified results, assumptions, and open questions.
 
@@ -413,3 +413,32 @@ Development branch: feature/wails-gui, created from main commit a675808786387793
 
 ### Attribution guidance
 The README strongly recommends crediting the original charter in the Clone Hero charter field. When the original charter of a Chiptune Champion song is unknown, the README asks users to credit Blake Garner. This is user-provided attribution guidance, not a claim independently verified by the project.
+
+## 20. Wails GUI integration and build pipeline — 2026-12-13
+
+The `feature/wails-gui` branch contains the first Windows GUI implementation and a shared `internal/application` conversion service.
+
+### Architecture and interface contract
+- The CLI and Wails GUI both call `application.ConvertTRKToChart`; conversion logic is not duplicated in the GUI.
+- The application request/result and metadata structs use explicit lower-camel-case JSON tags. This matches the JavaScript request object and the frontend's `result.outputPath` lookup.
+- The Wails GUI is Windows-only. `main_nonwindows.go` provides a small non-Windows entry point so `go test ./...`, `go vet ./...`, and `go build ./...` can still enumerate/build all packages on Linux.
+- The GUI output name is `Chart-and-TRK-Converter-GUI.exe`, distinct from the CLI executable.
+- The frontend is plain HTML/CSS/JavaScript. No Node.js package manager or frontend framework is used.
+- The future reverse conversion remains unimplemented. Keep format readers/writers separate around the neutral chart model.
+
+### Windows build requirements
+- Go 1.23 and Wails CLI v2.17.0.
+- MinGW-w64 GCC for the Windows Wails build.
+- Microsoft Edge WebView2 Runtime on the target machine.
+- `wails build -platform windows/amd64 -webview2 embed -clean` is the documented GUI build command. Embedding the WebView2 loader/bootstrapper does not bundle the full WebView2 Runtime.
+
+### CI and release behavior
+- CI runs on Ubuntu and Windows for pushes to `main` and `feature/**` branches, and for pull requests targeting `main`.
+- The Windows job installs MinGW-w64 and the matching Wails CLI, then builds both the CLI and GUI executables. The GUI build uses the Wails CLI, not a plain `go build -o` command.
+- The tagged release workflow builds both Windows x64 executables and includes both in `SHA256SUMS.txt`.
+- Workflow correctness and output paths must be confirmed by actual GitHub Actions runs. Do not describe the GUI as release-ready until those builds pass and it has been tested on Windows with WebView2 Runtime.
+
+### Verification status
+- The initial GUI commit on this branch was `c6cc9a637c018302bfb3179ad6e7d70327960659`, based on `a6758087863877935cc0370b107fe606563b7d26`.
+- This consolidated integration update adds explicit JSON serialization tags, a non-Windows package stub, Wails-specific Windows build steps in CI/release workflows, distinct GUI naming, and corresponding documentation.
+- Query the branch head and GitHub Actions after this update before treating the GUI build as validated.

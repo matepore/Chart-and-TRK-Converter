@@ -1,6 +1,6 @@
 # Chart and TRK Converter
 
-A standalone Windows x64 command-line tool to convert Chiptune Champion version 601 `.trk` files into Clone Hero songs.
+A Windows x64 application suite for converting Chiptune Champion version 601 `.trk` files into Clone Hero songs, with both a command-line interface and a graphical desktop application.
 
 ## Current capabilities
 
@@ -15,7 +15,7 @@ The user has tested four songs: three converted successfully without reported ti
 
 The CLI includes an experimental `-auto-offset` option, which uses the first stored BPM marker timestamp as a candidate `[Song] Offset`. It remains opt-in and is not recommended as a default until validated in Clone Hero.
 
-A Wails v2 graphical application is being developed alongside the CLI. The GUI uses the same Go conversion pipeline and its entire interface is in English.
+The Windows GUI is included in this development branch. It uses Wails v2, shares the same Go conversion pipeline as the CLI, and has an entirely English interface.
 
 ## Export a complete Clone Hero song folder
 
@@ -78,20 +78,37 @@ CLI argument/configuration errors return exit code 2; file, parsing, conversion,
 
 ## Graphical application
 
-The Windows GUI is built with Wails v2.17.0 and uses plain HTML, CSS, and JavaScript (no frontend framework). It shares the same Go conversion service as the CLI.
+The Windows desktop GUI is built with Wails v2.17.0 and plain HTML, CSS, and JavaScript. It does not require Node.js or a frontend framework. The GUI and CLI call the same Go application service.
 
-Development prerequisites: Go 1.23+, the Wails v2 CLI, and the Microsoft Edge WebView2 Runtime. From the GUI project directory, run:
+### Build prerequisites
+
+- Go 1.23 or newer.
+- Wails CLI v2.17.0.
+- MinGW-w64 GCC (64-bit).
+- Microsoft Edge WebView2 Runtime.
+
+The `-webview2 embed` build option bundles Wails' WebView2 loader/bootstrapper support, not the full WebView2 Runtime. The target Windows system must have the WebView2 Runtime installed.
+
+Install the matching Wails CLI:
+
+```powershell
+go install github.com/wailsapp/wails/v2/cmd/wails@v2.17.0
+```
+
+From the GUI project directory, run the development application:
 
 ```powershell
 cd cmd/chart-trk-converter-gui
 wails dev
 ```
 
-To build the GUI executable:
+Build the Windows x64 GUI executable:
 
 ```powershell
-wails build -platform windows/amd64
+wails build -platform windows/amd64 -webview2 embed -clean
 ```
+
+The executable is written to `cmd/chart-trk-converter-gui/build/bin/Chart-and-TRK-Converter-GUI.exe`.
 
 The GUI currently supports TRK-to-CHART conversion. Reverse .chart-to-.trk conversion is a planned future direction and is not implemented yet.
 
@@ -117,11 +134,11 @@ Build a standalone Windows x64 executable:
 GOOS=windows GOARCH=amd64 go build -trimpath -ldflags="-s -w" -o chart-trk-converter.exe ./cmd/chart-trk-converter
 ```
 
-GitHub Actions tests on Ubuntu and Windows and uploads a Windows x64 executable artifact. A tagged-release workflow also builds the standalone executable and publishes it with a SHA-256 checksum.
+GitHub Actions tests and analyzes the project on Ubuntu and Windows. The Windows job builds both the CLI and Wails GUI executables and uploads them as an artifact. A tagged release builds both Windows x64 executables and publishes them with SHA-256 checksums.
 
 ## Downloading a release
 
-When a version is ready for distribution, a Git tag beginning with `v` (for example, `v0.1.0`) triggers the release workflow. It runs the tests, builds `chart-trk-converter-windows-x64.exe`, calculates `SHA256SUMS.txt`, and publishes both files in a GitHub Release. No release has been published by this workflow yet.
+When a version is ready for distribution, a Git tag beginning with `v` (for example, `v0.1.0`) triggers the release workflow. It runs the tests, builds `chart-trk-converter-windows-x64.exe` and `chart-trk-converter-gui-windows-x64.exe`, calculates `SHA256SUMS.txt`, and publishes the executables and checksums in a GitHub Release. No release has been published by this workflow yet.
 
 ## Documentation
 

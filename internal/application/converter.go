@@ -15,30 +15,32 @@ import (
 )
 
 type Metadata struct {
-	Name string
-	Artist string
-	Charter string
-	Album string
-	Genre string
-	Year string
-	SongLength string
-	DiffGuitar string
-	PreviewStartTime string
-	Icon string
-	Count string
+	Name             string `json:"name"`
+	Artist           string `json:"artist"`
+	Charter          string `json:"charter"`
+	Album            string `json:"album"`
+	Genre            string `json:"genre"`
+	Year             string `json:"year"`
+	SongLength       string `json:"songLength"`
+	DiffGuitar       string `json:"diffGuitar"`
+	PreviewStartTime string `json:"previewStartTime"`
+	Icon             string `json:"icon"`
+	Count            string `json:"count"`
 }
 
 type Request struct {
-	InputPath string
-	OutputPath string
-	AudioPath string
-	OutputDir string
-	Metadata Metadata
-	OffsetSeconds float64
-	AutoOffset bool
+	InputPath     string   `json:"inputPath"`
+	OutputPath    string   `json:"outputPath"`
+	AudioPath     string   `json:"audioPath"`
+	OutputDir     string   `json:"outputDir"`
+	Metadata      Metadata `json:"metadata"`
+	OffsetSeconds float64  `json:"offsetSeconds"`
+	AutoOffset    bool     `json:"autoOffset"`
 }
 
-type Result struct { OutputPath string }
+type Result struct {
+	OutputPath string `json:"outputPath"`
+}
 
 // ConvertTRKToChart coordinates the source reader, neutral chart model, and
 // Clone Hero exporters. Future conversion directions should add separate
