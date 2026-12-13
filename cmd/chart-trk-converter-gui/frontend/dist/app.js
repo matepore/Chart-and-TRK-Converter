@@ -48,7 +48,7 @@ byId("convert").addEventListener("click", async () => {
       name: value("name"), artist: value("artist"), charter: value("charter"),
       album: value("album"), genre: value("genre"), year: value("year"),
       songLength: value("songLength"), diffGuitar: value("diffGuitar"),
-      previewStartTime: value("previewStart"), icon: value("icon"), count: value("count")
+      previewStartTime: value("previewStart"), icon: value("icon")
     },
     offsetSeconds: offset,
     autoOffset: byId("autoOffset").checked

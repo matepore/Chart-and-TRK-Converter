@@ -30,7 +30,7 @@ func run(args []string, stdout, stderr io.Writer) int {
 	diffGuitar := flags.String("diff-guitar", "", "guitar difficulty value for song.ini (optional)")
 	previewStart := flags.String("preview-start-time", "", "preview start time in milliseconds (optional)")
 	icon := flags.String("icon", "", "Clone Hero song icon name (optional)")
-	count := flags.String("count", "", "song.ini count value (optional)")
+
 	offset := flags.Float64("offset", 0, "explicit Clone Hero [Song] Offset in seconds (default: 0)")
 	autoOffset := flags.Bool("auto-offset", false, "use the first stored BPM marker time as a candidate Clone Hero offset")
 	flags.Usage = func() {
@@ -104,7 +104,7 @@ func run(args []string, stdout, stderr io.Writer) int {
 		Metadata: application.Metadata{
 			Name: *name, Artist: *artist, Charter: *charter, Album: *album, Genre: *genre,
 			Year: *year, SongLength: *songLength, DiffGuitar: *diffGuitar,
-			PreviewStartTime: *previewStart, Icon: *icon, Count: *count,
+			PreviewStartTime: *previewStart, Icon: *icon,
 		},
 		OffsetSeconds: *offset, AutoOffset: *autoOffset,
 	})

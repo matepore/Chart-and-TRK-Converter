@@ -22,7 +22,7 @@ func TestExportCreatesCloneHeroSongFolder(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	wantDir := filepath.Join(root, "output", "Example Artist - Pixelated Rainbow")
+	wantDir := filepath.Join(root, "output", "Example Artist - Pixelated Rainbow (Example Charter)")
 	if gotDir != wantDir {
 		t.Fatalf("output directory = %q, want %q", gotDir, wantDir)
 	}
@@ -53,7 +53,7 @@ func TestINITextIncludesOptionalMetadataInCloneHeroOrder(t *testing.T) {
 	got := iniText(Metadata{
 		Name: "Song", Artist: "Artist", Album: "Album", Genre: "Rock", Year: "2026",
 		Charter: "Charter", SongLength: "350206", DiffGuitar: "2",
-		PreviewStartTime: "154450", Icon: "example", Count: "0",
+		PreviewStartTime: "154450", Icon: "example",
 	})
 	want := "[song]\r\n" +
 		"name = Song\r\n" +
@@ -65,8 +65,7 @@ func TestINITextIncludesOptionalMetadataInCloneHeroOrder(t *testing.T) {
 		"song_length = 350206\r\n" +
 		"diff_guitar = 2\r\n" +
 		"preview_start_time = 154450\r\n" +
-		"icon = example\r\n" +
-		"count = 0\r\n"
+		"icon = example\r\n"
 	if got != want { t.Fatalf("INI text = %q, want %q", got, want) }
 }
 
@@ -76,7 +75,7 @@ func TestValidateMetadataRejectsInvalidOptionalNumericFields(t *testing.T) {
 		func() Metadata { m := valid; m.SongLength = "-1"; return m }(),
 		func() Metadata { m := valid; m.DiffGuitar = "easy"; return m }(),
 		func() Metadata { m := valid; m.PreviewStartTime = "1.5"; return m }(),
-		func() Metadata { m := valid; m.Count = "one"; return m }(),
+
 	}
 	for i, metadata := range cases {
 		if err := validateMetadata(metadata); !errorsIs(err, ErrInvalidMetadata) {

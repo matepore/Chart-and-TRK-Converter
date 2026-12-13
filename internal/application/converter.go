@@ -25,7 +25,7 @@ type Metadata struct {
 	DiffGuitar       string `json:"diffGuitar"`
 	PreviewStartTime string `json:"previewStartTime"`
 	Icon             string `json:"icon"`
-	Count            string `json:"count"`
+
 }
 
 type Request struct {
@@ -115,7 +115,7 @@ func ConvertTRKToChart(request Request) (Result, error) {
 			Year: request.Metadata.Year, Charter: request.Metadata.Charter,
 			SongLength: request.Metadata.SongLength, DiffGuitar: request.Metadata.DiffGuitar,
 			PreviewStartTime: request.Metadata.PreviewStartTime, Icon: request.Metadata.Icon,
-			Count: request.Metadata.Count,
+
 		})
 		if err != nil { return Result{}, fmt.Errorf("export song folder: %w", err) }
 		return Result{OutputPath: dir}, nil

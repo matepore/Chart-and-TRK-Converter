@@ -20,7 +20,7 @@ Repository: https://github.com/matepore/Chart-and-TRK-Converter
 
 - Deliver a compiled Windows x64 `.exe`; source compilation can remain optional for end users.
 - Do not use Python for the distributed application.
-- Prioritize correctness and automated tests over an early GUI.\n- The optional `-auto-offset` mode is experimental and uses the first stored BPM marker timestamp. The default output offset remains zero; never silently change it until in-game playback validates the mapping.\n- Complete song-folder export creates `<Artist> - <Song Name>/notes.chart`, `song.ini`, and `song.<original audio extension>`.\n- `song.ini` contains `[song]`, `name`, `artist`, `charter`, and optional `album`, `genre`, `year`, `song_length`, `diff_guitar`, `preview_start_time`, `icon`, and `count` fields when provided. Empty optional fields are omitted. `song_length`, `diff_guitar`, `preview_start_time`, and `count` are validated as non-negative integers.\n- Audio is copied byte-for-byte without decoding or re-encoding. The user selects a format supported by Clone Hero.\n- The future GUI should let the user browse for the `.trk` and audio files and invoke the same conversion/export core as the CLI.
+- Prioritize correctness and automated tests over an early GUI.\n- The optional `-auto-offset` mode is experimental and uses the first stored BPM marker timestamp. The default output offset remains zero; never silently change it until in-game playback validates the mapping.\n- Complete song-folder export creates `<Artist> - <Song Name> (<Charter>)/notes.chart`, `song.ini`, and `song.<original audio extension>`.\n- `song.ini` contains `[song]`, `name`, `artist`, `charter`, and optional `album`, `genre`, `year`, `song_length`, `diff_guitar`, `preview_start_time`, `icon`, fields when provided. Empty optional fields are omitted. `song_length`, `diff_guitar`, `preview_start_time` are validated as non-negative integers.\n- Audio is copied byte-for-byte without decoding or re-encoding. The user selects a format supported by Clone Hero.\n- The future GUI should let the user browse for the `.trk` and audio files and invoke the same conversion/export core as the CLI.
 - Keep project-specific format handling separate from generic timing/chart-writing code where practical.
 - Do not guess at timing or offset behavior. Validate it against real songs and Clone Hero playback.
 - Preserve source note data where possible; do not silently snap or discard data.
@@ -263,13 +263,13 @@ See [docs/CHART_WRITER.md](docs/CHART_WRITER.md). The writer emits 4/4 time sign
 ## 15. Complete song-folder export — 2026-12-13
 
 New package `internal/songpackage`:
-- `Export(chartData, audioPath, outputRoot, metadata)` creates `<Artist> - <Song Name>`.
+- `Export(chartData, audioPath, outputRoot, metadata)` creates `<Artist> - <Song Name> (<Charter>)`.
 - Output files are `notes.chart`, `song.ini`, and `song<original extension>`.
 - `song.ini` currently writes a lower-case `[song]` section and `name`, `artist`, and `charter` keys, following the style of the user's supplied example.
 - Audio is copied byte-for-byte, with no decoding or re-encoding.
 - Folder names replace Windows-invalid path characters and prefix reserved Windows device names.
 - Existing destination folders are not overwritten. Files are staged in a temporary sibling folder and published by rename only after all three files have been written.
-- Current optional song.ini fields are not written. The user's example includes `album`, `genre`, `year`, `song_length`, `diff_guitar`, `preview_start_time`, `icon`, and `count`; determine which are appropriate/defaultable before adding them.
+- Current optional song.ini fields are not written. The user's example includes `album`, `genre`, `year`, `song_length`, `diff_guitar`, `preview_start_time`, `icon`, and ; determine which are appropriate/defaultable before adding them.
 
 CLI now supports two mutually exclusive modes:
 ```powershell
@@ -304,7 +304,6 @@ song_length = ...
 diff_guitar = ...
 preview_start_time = ...
 icon = ...
-count = ...
 ```
 Required fields are generated, and optional fields are emitted only when supplied through CLI flags. Empty optional values are omitted.
 
@@ -341,11 +340,11 @@ The user asked to prioritize the rest of the application rather than spend more 
 
 The song-package exporter now supports optional Clone Hero `song.ini` fields:
 - `album`, `genre`, `year`, `icon` are text.
-- `song_length`, `diff_guitar`, `preview_start_time`, and `count` are non-negative integer strings.
+- `song_length`, `diff_guitar`, `preview_start_time` are non-negative integer strings.
 - Empty optional fields are omitted.
 - Required `name`, `artist`, and `charter` remain required.
 - Field order follows the user's supplied example.
-- CLI flags are `-album`, `-genre`, `-year`, `-song-length`, `-diff-guitar`, `-preview-start-time`, `-icon`, and `-count`.
+- CLI flags are `-album`, `-genre`, `-year`, `-song-length`, `-diff-guitar`, `-preview-start-time`, `-icon`,.
 - `song-length` and `preview-start-time` are in milliseconds.
 - Values are supplied explicitly; the converter does not infer album/year/genre/icon or derive duration/preview/difficulty automatically.
 
@@ -442,3 +441,10 @@ The `feature/wails-gui` branch contains the first Windows GUI implementation and
 - The initial GUI commit on this branch was `c6cc9a637c018302bfb3179ad6e7d70327960659`, based on `a6758087863877935cc0370b107fe606563b7d26`.
 - This consolidated integration update adds explicit JSON serialization tags, a non-Windows package stub, Wails-specific Windows build steps in CI/release workflows, distinct GUI naming, and corresponding documentation.
 - Query the branch head and GitHub Actions after this update before treating the GUI build as validated.
+
+
+## 21. User-requested export and distribution refinements
+
+- Clone Hero song folders are named `<Artist> - <Song Name> (<Charter>)`; the charter is appended in parentheses after the song name.
+- The `count` field has been removed from the GUI, application metadata, CLI flags, exporter, tests, and documentation. It is not written to `song.ini`.
+- CI uploads the CLI and GUI executables as separate Windows x64 artifacts. Tagged releases package them into two separate ZIP downloads; the GUI ZIP contains only the GUI executable and the CLI ZIP contains only the CLI executable. SHA-256 checksums cover both ZIPs.

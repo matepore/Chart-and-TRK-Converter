@@ -60,12 +60,17 @@ jobs:
           wails build -platform windows/amd64 -webview2 embed -clean
           Pop-Location
           Copy-Item cmd/chart-trk-converter-gui/build/bin/Chart-and-TRK-Converter-GUI.exe chart-trk-converter-gui.exe
-      - name: Upload Windows x64 executables
+      - name: Upload Windows x64 CLI
         if: runner.os == 'Windows'
         uses: actions/upload-artifact@v4
         with:
-          name: chart-trk-converter-windows-x64
-          path: |
-            chart-trk-converter.exe
-            chart-trk-converter-gui.exe
+          name: chart-trk-converter-cli-windows-x64
+          path: chart-trk-converter.exe
+          if-no-files-found: error
+      - name: Upload Windows x64 GUI
+        if: runner.os == 'Windows'
+        uses: actions/upload-artifact@v4
+        with:
+          name: chart-trk-converter-gui-windows-x64
+          path: chart-trk-converter-gui.exe
           if-no-files-found: error

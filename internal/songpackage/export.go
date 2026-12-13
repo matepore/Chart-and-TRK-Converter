@@ -7,7 +7,6 @@ import (
 	"io"
 	"os"
 	"path/filepath"
-	"strconv"
 	"strings"
 	"unicode/utf16"
 )
@@ -31,9 +30,7 @@ type Metadata struct {
 	SongLength string
 	DiffGuitar string
 	PreviewStartTime string
-	Icon string
-	Count string
-}
+	Icon string}
 
 // Export creates <Artist> - <Name>/{notes.chart,song.ini,song.<extension>}.
 // Audio bytes are copied unchanged; the original file is never modified.
@@ -59,7 +56,7 @@ func Export(chartData []byte, audioPath, outputRoot string, metadata Metadata) (
 		return "", fmt.Errorf("%w: %q is not a regular file", ErrInvalidAudio, audioPath)
 	}
 
-	folder := safeFolderName(metadata.Artist + " - " + metadata.Name)
+	folder := safeFolderName(metadata.Artist + " - " + metadata.Name + " (" + metadata.Charter + ")")
 	if err := validateFolderName(folder); err != nil {
 		return "", err
 	}
@@ -103,7 +100,7 @@ func validateMetadata(m Metadata) error {
 	}
 	optional := []struct{name, value string}{
 		{"album", m.Album}, {"genre", m.Genre}, {"year", m.Year}, {"song_length", m.SongLength},
-		{"diff_guitar", m.DiffGuitar}, {"preview_start_time", m.PreviewStartTime}, {"icon", m.Icon}, {"count", m.Count},
+		{"diff_guitar", m.DiffGuitar}, {"preview_start_time", m.PreviewStartTime}, {"icon", m.Icon},
 	}
 	for _, field := range append(required, optional...) {
 		if strings.ContainsAny(field.value, "\r\n") {
@@ -117,7 +114,7 @@ func validateMetadata(m Metadata) error {
 	}
 	for _, field := range []struct{name, value string}{
 		{"song_length", m.SongLength}, {"diff_guitar", m.DiffGuitar},
-		{"preview_start_time", m.PreviewStartTime}, {"count", m.Count},
+		{"preview_start_time", m.PreviewStartTime},
 	} {
 		if field.value != "" {
 			if _, err := strconv.ParseUint(field.value, 10, 64); err != nil {
@@ -140,9 +137,7 @@ func iniText(m Metadata) string {
 	writeINIField(&b, "song_length", m.SongLength)
 	writeINIField(&b, "diff_guitar", m.DiffGuitar)
 	writeINIField(&b, "preview_start_time", m.PreviewStartTime)
-	writeINIField(&b, "icon", m.Icon)
-	writeINIField(&b, "count", m.Count)
-	return b.String()
+	writeINIField(&b, "icon", m.Icon)	return b.String()
 }
 
 func writeINIField(b *strings.Builder, key, value string) {

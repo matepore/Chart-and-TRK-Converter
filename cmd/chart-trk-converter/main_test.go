@@ -80,7 +80,7 @@ func TestRunExportsCompleteSongFolder(t *testing.T) {
 	if err := os.WriteFile(audio, audioBytes, 0600); err != nil { t.Fatal(err) }
 
 	var stdout, stderr bytes.Buffer
-	code := run([]string{"-in", input, "-audio", audio, "-out-dir", output, "-name", "Synthetic", "-artist", "Test Artist", "-charter", "Test Charter", "-album", "Test Album", "-genre", "Rock", "-year", "2026", "-song-length", "123456", "-diff-guitar", "2", "-preview-start-time", "30000", "-icon", "testicon", "-count", "0"}, &stdout, &stderr)
+	code := run([]string{"-in", input, "-audio", audio, "-out-dir", output, "-name", "Synthetic", "-artist", "Test Artist", "-charter", "Test Charter", "-album", "Test Album", "-genre", "Rock", "-year", "2026", "-song-length", "123456", "-diff-guitar", "2", "-preview-start-time", "30000", "-icon", "testicon"}, &stdout, &stderr)
 	if code != 0 { t.Fatalf("exit code = %d, stderr = %s", code, stderr.String()) }
 	songDir := filepath.Join(output, "Test Artist - Synthetic")
 	for _, name := range []string{"notes.chart", "song.ini", "song.ogg"} {
@@ -91,7 +91,7 @@ func TestRunExportsCompleteSongFolder(t *testing.T) {
 	if !bytes.Equal(copied, audioBytes) { t.Fatal("audio bytes changed") }
 	ini, err := os.ReadFile(filepath.Join(songDir, "song.ini"))
 	if err != nil { t.Fatal(err) }
-	for _, expected := range []string{"album = Test Album", "genre = Rock", "year = 2026", "song_length = 123456", "diff_guitar = 2", "preview_start_time = 30000", "icon = testicon", "count = 0"} {
+	for _, expected := range []string{"album = Test Album", "genre = Rock", "year = 2026", "song_length = 123456", "diff_guitar = 2", "preview_start_time = 30000", "icon = testicon"} {
 		if !strings.Contains(string(ini), expected) { t.Errorf("song.ini missing %q:\\n%s", expected, ini) }
 	}
 	if !strings.Contains(stdout.String(), "Exported") { t.Errorf("missing export success message: %s", stdout.String()) }

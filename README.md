@@ -6,9 +6,9 @@ A Windows x64 application suite for converting Chiptune Champion version 601 `.t
 
 - Convert a TRK file into a Clone Hero `.chart`.
 - Export a complete song folder containing `notes.chart`, `song.ini`, and the selected audio copied byte-for-byte as `song.<original extension>`.
-- Name the output folder `Artist - Song Name`.
+- Name the output folder `Artist - Song Name (Charter)`, with the charter credit in parentheses at the end.
 - Require song name, artist, and charter.
-- Accept optional Clone Hero song metadata: album, genre, year, song length, guitar difficulty, preview start time, icon, and count.
+- Accept optional Clone Hero song metadata: album, genre, year, song length, guitar difficulty, preview start time, and icon.
 - Preserve the original audio format and extension; the tool does not transcode audio.
 
 The user has tested four songs: three converted successfully without reported timing issues; Pixelated Rainbow was reported as having inconsistent timing. This is currently treated as a possible source-chart mapping issue, not a confirmed general converter defect. No automatic tempo correction is applied.
@@ -27,7 +27,7 @@ This creates:
 
 ```text
 Clone Hero Songs/
-└── Artist - Song Name/
+└── Artist - Song Name (Charter)/
     ├── notes.chart
     ├── song.ini
     └── song.ogg
@@ -40,7 +40,7 @@ The output folder is not overwritten if it already exists. Files are first writt
 ### Optional song.ini metadata
 
 ```powershell
-chart-trk-converter.exe -in "song.trk" -audio "song.ogg" -out-dir "Clone Hero Songs" -name "Song Name" -artist "Artist" -charter "Charter" -album "Album" -genre "Rock" -year "2026" -song-length 350206 -diff-guitar 2 -preview-start-time 154450 -icon "iconname" -count 0
+chart-trk-converter.exe -in "song.trk" -audio "song.ogg" -out-dir "Clone Hero Songs" -name "Song Name" -artist "Artist" -charter "Charter" -album "Album" -genre "Rock" -year "2026" -song-length 350206 -diff-guitar 2 -preview-start-time 154450 -icon "iconname"
 ```
 
 Optional flags:
@@ -51,9 +51,8 @@ Optional flags:
 - `-diff-guitar`: Clone Hero guitar difficulty value.
 - `-preview-start-time`: preview start in milliseconds.
 - `-icon`: song icon identifier.
-- `-count`: song.ini count value.
 
-Optional fields are omitted when not supplied. Numeric fields (`song-length`, `diff-guitar`, `preview-start-time`, `count`) must be non-negative integers. The converter does not infer these values from audio or chart data.
+Optional fields are omitted when not supplied. Numeric fields (`song-length`, `diff-guitar`, `preview-start-time`) must be non-negative integers. The converter does not infer these values from audio or chart data.
 
 ## Export only a .chart file
 
@@ -134,11 +133,11 @@ Build a standalone Windows x64 executable:
 GOOS=windows GOARCH=amd64 go build -trimpath -ldflags="-s -w" -o chart-trk-converter.exe ./cmd/chart-trk-converter
 ```
 
-GitHub Actions tests and analyzes the project on Ubuntu and Windows. The Windows job builds both the CLI and Wails GUI executables and uploads them as an artifact. A tagged release builds both Windows x64 executables and publishes them with SHA-256 checksums.
+GitHub Actions tests and analyzes the project on Ubuntu and Windows. The Windows job uploads the CLI and GUI executables as two separate artifacts. A tagged release publishes two separate ZIP downloads, one containing only the CLI executable and one containing only the GUI executable, with SHA-256 checksums.
 
 ## Downloading a release
 
-When a version is ready for distribution, a Git tag beginning with `v` (for example, `v0.1.0`) triggers the release workflow. It runs the tests, builds `chart-trk-converter-windows-x64.exe` and `chart-trk-converter-gui-windows-x64.exe`, calculates `SHA256SUMS.txt`, and publishes the executables and checksums in a GitHub Release. No release has been published by this workflow yet.
+When a version is ready for distribution, a Git tag beginning with `v` (for example, `v0.1.0`) triggers the release workflow. It runs the tests, builds the CLI and GUI executables, packages them separately as `Chart-and-TRK-Converter-CLI-windows-x64.zip` and `Chart-and-TRK-Converter-GUI-windows-x64.zip`, calculates `SHA256SUMS.txt`, and publishes the two ZIP downloads and checksums in a GitHub Release. No release has been published by this workflow yet.
 
 ## Documentation
 
