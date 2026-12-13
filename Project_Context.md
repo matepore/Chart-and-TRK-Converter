@@ -20,7 +20,7 @@ Repository: https://github.com/matepore/Chart-and-TRK-Converter
 
 - Deliver a compiled Windows x64 `.exe`; source compilation can remain optional for end users.
 - Do not use Python for the distributed application.
-- Prioritize correctness and automated tests over an early GUI.\n- The optional `-auto-offset` mode is experimental and uses the first stored BPM marker timestamp. The default output offset remains zero; never silently change it until in-game playback validates the mapping.\n- Complete song-folder export creates `<Artist> - <Song Name>/notes.chart`, `song.ini`, and `song.<original audio extension>`.\n- `song.ini` currently contains `[song]`, `name`, `artist`, and `charter`; the user's example includes optional fields `album`, `genre`, `year`, `song_length`, `diff_guitar`, `preview_start_time`, `icon`, and `count`.\n- Audio is copied byte-for-byte without decoding or re-encoding. The user selects a format supported by Clone Hero.\n- The future GUI should let the user browse for the `.trk` and audio files and invoke the same conversion/export core as the CLI.
+- Prioritize correctness and automated tests over an early GUI.\n- The optional `-auto-offset` mode is experimental and uses the first stored BPM marker timestamp. The default output offset remains zero; never silently change it until in-game playback validates the mapping.\n- Complete song-folder export creates `<Artist> - <Song Name>/notes.chart`, `song.ini`, and `song.<original audio extension>`.\n- `song.ini` contains `[song]`, `name`, `artist`, `charter`, and optional `album`, `genre`, `year`, `song_length`, `diff_guitar`, `preview_start_time`, `icon`, and `count` fields when provided. Empty optional fields are omitted. `song_length`, `diff_guitar`, `preview_start_time`, and `count` are validated as non-negative integers.\n- Audio is copied byte-for-byte without decoding or re-encoding. The user selects a format supported by Clone Hero.\n- The future GUI should let the user browse for the `.trk` and audio files and invoke the same conversion/export core as the CLI.
 - Keep project-specific format handling separate from generic timing/chart-writing code where practical.
 - Do not guess at timing or offset behavior. Validate it against real songs and Clone Hero playback.
 - Preserve source note data where possible; do not silently snap or discard data.
@@ -281,7 +281,7 @@ chart-trk-converter.exe -in "song.trk" -out "notes.chart" -name "Song" -artist "
 ```
 `-offset` remains available in both modes and is written to the chart's `[Song]` section. The complete-folder mode currently ignores the audio extension's compatibility; it preserves the extension and does not validate codecs. User must select a Clone Hero-compatible file.
 
-Tests cover package structure, metadata, byte-identical audio, no-overwrite behavior, sanitization, invalid metadata/audio, and CLI package-mode end-to-end behavior.
+Tests cover package structure, required and optional metadata, byte-identical audio, no-overwrite behavior, sanitization, invalid metadata/audio, and CLI package-mode end-to-end behavior.
 
 CI run `49061136857` for commit `e637f898a3ee8d7b807da881773812c94be64ceb` completed successfully on Ubuntu and Windows; Windows x64 artifact `chart-trk-converter-windows-x64` uploaded (artifact ID `16653972542`). This validates the exporter and CLI test/build at that commit.
 
@@ -333,3 +333,28 @@ The supplied Pixelated Rainbow OGG is Vorbis, 44.1 kHz, duration approximately 2
 The current conversion retains source note-to-note timing accurately at 192 TPQ for Pixelated Rainbow; comparing 918 Expert source timestamps to corresponding chart ticks showed residuals around ±0.00125 s relative to the source tempo model. No tempo scaling or note snapping is justified by current evidence.
 
 CI must be checked for the new `-auto-offset` commits before publishing a new executable.
+
+
+## 18. Optional song.ini metadata and current priorities — 2026-12-13
+
+The user asked to prioritize the rest of the application rather than spend more time on the single Pixelated Rainbow timing anomaly. The user reports that three of four tested songs converted without timing problems and suspects the source Pixelated Rainbow chart may have been mapped incorrectly. Treat timing as a watch item; revisit only if the user supplies another problematic TRK or new evidence.
+
+The song-package exporter now supports optional Clone Hero `song.ini` fields:
+- `album`, `genre`, `year`, `icon` are text.
+- `song_length`, `diff_guitar`, `preview_start_time`, and `count` are non-negative integer strings.
+- Empty optional fields are omitted.
+- Required `name`, `artist`, and `charter` remain required.
+- Field order follows the user's supplied example.
+- CLI flags are `-album`, `-genre`, `-year`, `-song-length`, `-diff-guitar`, `-preview-start-time`, `-icon`, and `-count`.
+- `song-length` and `preview-start-time` are in milliseconds.
+- Values are supplied explicitly; the converter does not infer album/year/genre/icon or derive duration/preview/difficulty automatically.
+
+The CLI end-to-end test supplies all optional metadata and checks that the resulting INI contains each field. The package tests check field ordering and rejection of invalid numeric metadata.
+
+Current CI for the combined metadata and CLI fixture fixes is run 72, commit `7f2f99f8c8371ee52f117e63fde5d5db63edaa76`; check the latest GitHub Actions status before treating it as validated. The README was updated in commit `7f2f99f8c8371ee52f117e63fde5d5db63edaa76`.
+
+Suggested next development work after CI passes:
+1. Add richer validation and clearer diagnostics for invalid or unsupported TRK files.
+2. Review output-folder and metadata edge cases, including Unicode and reserved Windows names.
+3. Add a proper release workflow/versioning so users can download the Windows executable without navigating workflow artifacts.
+4. Once CLI behavior is stable, begin GUI planning around selecting a TRK, selecting audio, entering metadata, choosing output folder, and showing conversion errors.
