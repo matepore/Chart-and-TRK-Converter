@@ -90,6 +90,17 @@ These are sample-specific observations, not universal format rules.
 - Compatibility behavior for other `.trk` versions and malformed/incomplete files.
 
 
+
+## Validation currently enforced by the reader
+
+The implementation currently accepts only version-601 grids. It rejects malformed hexadecimal payloads, payloads shorter or longer than the dimensions imply, zero-sized grids, more than 1,000,000 cells, and cell type tags other than zero. The BPM grid must be two columns wide and contain at least one marker; each note grid must have four rows. A note grid's first column is skipped as the editor sentinel.
+
+BPM marker timestamps must be finite and strictly increasing in serialized row order. BPM values must be finite and greater than zero. Note timestamps and sustain durations must be finite, sustain durations must be non-negative, lanes must be integer values from 0 through 4, and strum values must be exactly -1, 0, or 1. Note columns are deliberately not required to be time-sorted: their serialized order is preserved.
+
+Within the `[Track]` section, keys are case-insensitive and duplicate keys are rejected with both declaration line numbers. Quoted values are parsed using Go's quoted-string syntax. A present offset must parse as a finite floating-point value; the offset key may be absent. Missing difficulty grids are treated as empty. The current INI scanner has a 32 MiB maximum line size; files exceeding that scanner limit are rejected.
+
+These are implementation validation rules, not a complete formal specification of every file Chiptune Champion may produce. The reader does not currently enforce a maximum note timestamp, reject duplicate note lanes, or require the sentinel column's values to match one fixed pattern.
+
 ## Clone Hero timing target (reference)
 
 The initial export target uses `Resolution = 192`, meaning 192 ticks per quarter note. Clone Hero `.chart` tempo events use `BPM * 1000` as an integer value (for example, 120 BPM is `B 120000`). Note starts and sustain endpoints are stored as tick positions, not seconds.
