@@ -167,3 +167,29 @@ func TestRunHelp(t *testing.T) {
 		t.Fatalf("exit code = %d, want 0", code)
 	}
 }
+
+func TestRunRejectsWhitespaceRequiredValues(t *testing.T) {
+	var stdout, stderr bytes.Buffer
+	code := run([]string{"-in", "   ", "-out", "out.chart", "-name", "Song", "-artist", "Artist", "-charter", "Charter"}, &stdout, &stderr)
+	if code != 2 || !strings.Contains(stderr.String(), "-in is required") {
+		t.Fatalf("code=%d stderr=%q", code, stderr.String())
+	}
+	stderr.Reset()
+	code = run([]string{"-in", "in.trk", "-out", "out.chart", "-name", " ", "-artist", "Artist", "-charter", "Charter"}, &stdout, &stderr)
+	if code != 2 || !strings.Contains(stderr.String(), "-name, -artist, and -charter are required") {
+		t.Fatalf("code=%d stderr=%q", code, stderr.String())
+	}
+}
+
+func TestSameExistingFileDetectsHardLinkAliases(t *testing.T) {
+	dir := t.TempDir()
+	first := filepath.Join(dir, "source.trk")
+	second := filepath.Join(dir, "alias.trk")
+	if err := os.WriteFile(first, []byte("data"), 0600); err != nil { t.Fatal(err) }
+	if err := os.Link(first, second); err != nil {
+		t.Skipf("hard links are not available: %v", err)
+	}
+	if !sameExistingFile(first, second) {
+		t.Fatal("hard-link aliases should be detected as the same file")
+	}
+}
