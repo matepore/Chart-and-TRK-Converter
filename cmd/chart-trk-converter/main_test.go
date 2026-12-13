@@ -98,7 +98,7 @@ func TestRunRejectsConflictingOutputModes(t *testing.T) {
 }
 
 
-func TestRunAutoOffsetUsesReconstructedAudioOrigin(t *testing.T) {
+func TestRunAutoOffsetUsesFirstStoredBPMTime(t *testing.T) {
 	dir := t.TempDir()
 	input := filepath.Join(dir, "source.trk")
 	output := filepath.Join(dir, "result.chart")
@@ -112,8 +112,8 @@ func TestRunAutoOffsetUsesReconstructedAudioOrigin(t *testing.T) {
 	if code := run(args, &stdout, &stderr); code != 0 { t.Fatalf("exit code = %d, stderr = %s", code, stderr.String()) }
 	data, err := os.ReadFile(output)
 	if err != nil { t.Fatal(err) }
-	if !strings.Contains(string(data), "Offset = 0.0522222222222222") {
-		t.Fatalf("chart does not contain reconstructed audio offset: %s", data[:min(len(data), 500)])
+	if !strings.Contains(string(data), "Offset = 0.31333333333333335") {
+		t.Fatalf("chart does not contain first stored BPM timestamp: %s", data[:min(len(data), 500)])
 	}
 }
 
