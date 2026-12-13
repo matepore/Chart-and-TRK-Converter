@@ -82,7 +82,7 @@ func TestRunExportsCompleteSongFolder(t *testing.T) {
 	var stdout, stderr bytes.Buffer
 	code := run([]string{"-in", input, "-audio", audio, "-out-dir", output, "-name", "Synthetic", "-artist", "Test Artist", "-charter", "Test Charter", "-album", "Test Album", "-genre", "Rock", "-year", "2026", "-song-length", "123456", "-diff-guitar", "2", "-preview-start-time", "30000", "-icon", "testicon"}, &stdout, &stderr)
 	if code != 0 { t.Fatalf("exit code = %d, stderr = %s", code, stderr.String()) }
-	songDir := filepath.Join(output, "Test Artist - Synthetic")
+	songDir := filepath.Join(output, "Test Artist - Synthetic (Test Charter)")
 	for _, name := range []string{"notes.chart", "song.ini", "song.ogg"} {
 		if _, err := os.Stat(filepath.Join(songDir, name)); err != nil { t.Errorf("missing %s: %v", name, err) }
 	}

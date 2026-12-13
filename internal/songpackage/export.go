@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"strconv"
 	"unicode/utf16"
 )
 
@@ -30,7 +31,8 @@ type Metadata struct {
 	SongLength string
 	DiffGuitar string
 	PreviewStartTime string
-	Icon string}
+	Icon string
+}
 
 // Export creates <Artist> - <Name>/{notes.chart,song.ini,song.<extension>}.
 // Audio bytes are copied unchanged; the original file is never modified.
@@ -137,7 +139,8 @@ func iniText(m Metadata) string {
 	writeINIField(&b, "song_length", m.SongLength)
 	writeINIField(&b, "diff_guitar", m.DiffGuitar)
 	writeINIField(&b, "preview_start_time", m.PreviewStartTime)
-	writeINIField(&b, "icon", m.Icon)	return b.String()
+	writeINIField(&b, "icon", m.Icon)
+	return b.String()
 }
 
 func writeINIField(b *strings.Builder, key, value string) {
