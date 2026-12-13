@@ -5,6 +5,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"unicode/utf16"
 )
 
 func TestExportCreatesCloneHeroSongFolder(t *testing.T) {
@@ -141,4 +142,22 @@ func errorsIs(err, target error) bool {
 		err = u.Unwrap()
 	}
 	return false
+}
+
+func TestValidateFolderNameUsesWindowsUTF16ComponentLimit(t *testing.T) {
+	if err := validateFolderName(strings.Repeat("a", 255)); err != nil {
+		t.Fatalf("255 ASCII UTF-16 units should be accepted: %v", err)
+	}
+	if err := validateFolderName(strings.Repeat("😀", 127)); err != nil {
+		t.Fatalf("254 supplementary-character UTF-16 units should be accepted: %v", err)
+	}
+	if err := validateFolderName(strings.Repeat("😀", 128)); !errorsIs(err, ErrUnsafeFolderName) {
+		t.Fatalf("256 UTF-16 units error = %v, want ErrUnsafeFolderName", err)
+	}
+	if err := validateFolderName(""); !errorsIs(err, ErrUnsafeFolderName) {
+		t.Fatalf("empty folder error = %v, want ErrUnsafeFolderName", err)
+	}
+	if got := len(utf16.Encode([]rune(strings.Repeat("😀", 128)))); got != 256 {
+		t.Fatalf("test fixture has %d UTF-16 units, want 256", got)
+	}
 }

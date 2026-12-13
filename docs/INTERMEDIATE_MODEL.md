@@ -9,7 +9,7 @@ The source reader and destination writer should not depend directly on one anoth
 - Notes: start tick, lane, sustain duration in ticks, and the original Chiptune Champion strum value as source metadata.
 - Difficulties: Rookie, Medium, and Expert.
 
-The model intentionally does not contain a song/audio offset. That decision is not validated yet and should not be guessed by the parser or converter.
+The model retains `SourceOriginSeconds` and `SourceAudioOffsetSeconds` as source metadata. The latter is only a candidate Clone Hero `[Song] Offset`; playback semantics are not validated, and the default writer/CLI offset remains zero.
 
 ## Conversion behavior
 
@@ -25,9 +25,14 @@ The model intentionally does not contain a song/audio offset. That decision is n
 
 The converter rejects notes before the first BPM marker and positive sustains that collapse to zero ticks at the current resolution rather than silently discarding their timing information.
 
-## Not yet implemented
+## Validation and error reporting
 
-- Clone Hero `.chart` text serialization.
-- Final audio offset / first-beat policy.
-- A policy for source strum modes, which have no direct Clone Hero equivalent.
-- End-to-end playback validation in Clone Hero.
+The conversion layer rejects nil source tracks, missing tempo events, invalid note fields supplied by non-parser callers, non-finite sustain endpoints, notes before the first tempo marker, and positive sustains that collapse to zero ticks at the selected resolution. Errors include difficulty and note index, and include source timestamps when available.
+
+`internal/timing` rejects invalid tempo maps and detects values that cannot be represented as signed 64-bit chart ticks rather than allowing float-to-integer overflow.
+
+## Remaining open work
+
+- Validate the musical origin and audio offset policy through controlled Clone Hero playback.
+- Validate source strum modes before mapping them to Clone Hero note modifiers.
+- Test generated charts against a broader range of real TRK files and Clone Hero versions.

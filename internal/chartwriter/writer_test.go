@@ -57,6 +57,8 @@ func TestWriteRejectsInvalidInputs(t *testing.T) {
 		{"negative tempo tick", &chart.Chart{Resolution: 192, Tempos: []chart.TempoChange{{Tick: -1, BPM: 120}}}, Options{}, ErrInvalidTempo},
 		{"tempo tick collision", &chart.Chart{Resolution: 192, Tempos: []chart.TempoChange{{Tick: 0, BPM: 120}, {Tick: 0, BPM: 100}}}, Options{}, ErrTempoTickCollision},
 		{"invalid lane", &chart.Chart{Resolution: 192, Tempos: valid.Tempos, Difficulties: map[chart.Difficulty][]chart.Note{chart.Expert: {{Tick: 0, Lane: 5}}}}, Options{}, ErrInvalidNote},
+		{"duplicate note lane", &chart.Chart{Resolution: 192, Tempos: valid.Tempos, Difficulties: map[chart.Difficulty][]chart.Note{chart.Expert: {{Tick: 10, Lane: 2}, {Tick: 10, Lane: 2}}}}, Options{}, ErrDuplicateNoteLane},
+		{"sustain tick overflow", &chart.Chart{Resolution: 192, Tempos: valid.Tempos, Difficulties: map[chart.Difficulty][]chart.Note{chart.Expert: {{Tick: math.MaxInt64, Lane: 2, SustainTicks: 1}}}}, Options{}, ErrInvalidNote},
 	}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
@@ -76,4 +78,11 @@ func TestWriteDoesNotMutateSourceSlices(t *testing.T) {
 	var output bytes.Buffer
 	if err := Write(&output, source, Options{}); err != nil { t.Fatal(err) }
 	if source.Tempos[0].Tick != 384 || source.Difficulties[chart.Expert][0].Tick != 192 { t.Fatal("writer modified source chart slices") }
+}
+
+func TestWriteRejectsNilWriter(t *testing.T) {
+	err := Write(nil, &chart.Chart{Resolution: 192, Tempos: []chart.TempoChange{{Tick: 0, BPM: 120}}}, Options{})
+	if !errors.Is(err, ErrNilWriter) {
+		t.Fatalf("got %v, want ErrNilWriter", err)
+	}
 }

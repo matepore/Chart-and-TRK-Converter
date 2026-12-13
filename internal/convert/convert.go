@@ -4,6 +4,7 @@ package convert
 import (
 	"errors"
 	"fmt"
+	"math"
 	"sort"
 
 	"github.com/matepore/Chart-and-TRK-Converter/internal/chart"
@@ -12,8 +13,9 @@ import (
 )
 
 var (
-	ErrNilTrack              = errors.New("source track is nil")
+	ErrNilTrack               = errors.New("source track is nil")
 	ErrSustainBelowResolution = errors.New("positive sustain is shorter than the chart tick resolution")
+	ErrInvalidSourceNote      = errors.New("source note contains invalid data")
 )
 
 // Convert converts all available difficulties to chart ticks. Tick zero is
@@ -39,9 +41,9 @@ func Convert(source *trk.Track) (*chart.Chart, error) {
 	}
 
 	result := &chart.Chart{
-		SourceOriginSeconds: tempoMap.OriginTimeSeconds(),
+		SourceOriginSeconds:      tempoMap.OriginTimeSeconds(),
 		SourceAudioOffsetSeconds: tempoMap.OriginTimeSeconds(),
-		Resolution: timing.DefaultResolution,
+		Resolution:               timing.DefaultResolution,
 		Difficulties: map[chart.Difficulty][]chart.Note{
 			chart.Rookie: {},
 			chart.Medium: {},
@@ -52,7 +54,7 @@ func Convert(source *trk.Track) (*chart.Chart, error) {
 	for i, event := range sourceTempos {
 		tick, tickErr := tempoMap.TickAt(event.Time)
 		if tickErr != nil {
-			return nil, fmt.Errorf("convert BPM event %d: %w", i, tickErr)
+			return nil, fmt.Errorf("convert BPM event %d at %.9f seconds: %w", i, event.Time, tickErr)
 		}
 		result.Tempos[i] = chart.TempoChange{Tick: tick, BPM: event.BPM}
 	}
@@ -69,20 +71,32 @@ func Convert(source *trk.Track) (*chart.Chart, error) {
 		sourceNotes := source.Difficulties[difficulty.source]
 		converted := make([]chart.Note, 0, len(sourceNotes))
 		for i, note := range sourceNotes {
+			if math.IsNaN(note.Time) || math.IsInf(note.Time, 0) ||
+				math.IsNaN(note.Sustain) || math.IsInf(note.Sustain, 0) ||
+				note.Sustain < 0 || note.Lane < 0 || note.Lane > 4 ||
+				(note.Strum != -1 && note.Strum != 0 && note.Strum != 1) {
+				return nil, fmt.Errorf("%w: %s note %d (time=%v, lane=%d, sustain=%v, strum=%d)",
+					ErrInvalidSourceNote, difficulty.source, i, note.Time, note.Lane, note.Sustain, note.Strum)
+			}
+			endTime := note.Time + note.Sustain
+			if math.IsInf(endTime, 0) || math.IsNaN(endTime) {
+				return nil, fmt.Errorf("%w: %s note %d sustain endpoint overflows", ErrInvalidSourceNote, difficulty.source, i)
+			}
+
 			startTick, tickErr := tempoMap.TickAt(note.Time)
 			if tickErr != nil {
-				return nil, fmt.Errorf("convert %s note %d start: %w", difficulty.source, i, tickErr)
+				return nil, fmt.Errorf("convert %s note %d at %.9f seconds: %w", difficulty.source, i, note.Time, tickErr)
 			}
 
 			sustainTicks := int64(0)
 			if note.Sustain > 0 {
-				endTick, endErr := tempoMap.TickAt(note.Time + note.Sustain)
+				endTick, endErr := tempoMap.TickAt(endTime)
 				if endErr != nil {
-					return nil, fmt.Errorf("convert %s note %d sustain end: %w", difficulty.source, i, endErr)
+					return nil, fmt.Errorf("convert %s note %d sustain endpoint at %.9f seconds: %w", difficulty.source, i, endTime, endErr)
 				}
 				sustainTicks = endTick - startTick
 				if sustainTicks <= 0 {
-					return nil, fmt.Errorf("%w: %s note %d", ErrSustainBelowResolution, difficulty.source, i)
+					return nil, fmt.Errorf("%w: %s note %d (%.9f seconds)", ErrSustainBelowResolution, difficulty.source, i, note.Sustain)
 				}
 			}
 

@@ -7,6 +7,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"strings"
 
 	"github.com/matepore/Chart-and-TRK-Converter/internal/chartwriter"
 	"github.com/matepore/Chart-and-TRK-Converter/internal/convert"
@@ -53,7 +54,7 @@ func run(args []string, stdout, stderr io.Writer) int {
 		}
 		return 2
 	}
-	if *input == "" {
+	if strings.TrimSpace(*input) == "" {
 		flags.Usage()
 		fmt.Fprintln(stderr, "\nError: -in is required.")
 		return 2
@@ -76,7 +77,7 @@ func run(args []string, stdout, stderr io.Writer) int {
 		fmt.Fprintln(stderr, "Error: -auto-offset cannot be combined with -offset.")
 		return 2
 	}
-	if *name == "" || *artist == "" || *charter == "" {
+	if strings.TrimSpace(*name) == "" || strings.TrimSpace(*artist) == "" || strings.TrimSpace(*charter) == "" {
 		flags.Usage()
 		fmt.Fprintln(stderr, "\nError: -name, -artist, and -charter are required.")
 		return 2
@@ -95,9 +96,16 @@ func run(args []string, stdout, stderr io.Writer) int {
 			fmt.Fprintf(stderr, "resolve output path: %v\n", err)
 			return 1
 		}
-		if inputPath == outputPath {
-			fmt.Fprintln(stderr, "Error: input and output paths must be different.")
+		if inputPath == outputPath || sameExistingFile(inputPath, outputPath) {
+			fmt.Fprintln(stderr, "Error: input and output refer to the same file; choose a different output path.")
 			return 2
+		}
+		if info, statErr := os.Stat(outputPath); statErr == nil && info.IsDir() {
+			fmt.Fprintf(stderr, "Error: output path %q is a directory; specify a .chart file path.\n", *output)
+			return 2
+		} else if statErr != nil && !os.IsNotExist(statErr) {
+			fmt.Fprintf(stderr, "inspect output path %q: %v\n", outputPath, statErr)
+			return 1
 		}
 	} else {
 		audioPath, pathErr := filepath.Abs(*audio)
@@ -105,21 +113,21 @@ func run(args []string, stdout, stderr io.Writer) int {
 			fmt.Fprintf(stderr, "resolve audio path: %v\n", pathErr)
 			return 1
 		}
-		if inputPath == audioPath {
-			fmt.Fprintln(stderr, "Error: TRK input and audio source must be different files.")
+		if inputPath == audioPath || sameExistingFile(inputPath, audioPath) {
+			fmt.Fprintln(stderr, "Error: TRK input and audio source refer to the same file; choose separate files.")
 			return 2
 		}
 	}
 
 	inputFile, err := os.Open(inputPath)
 	if err != nil {
-		fmt.Fprintf(stderr, "open input: %v\n", err)
+		fmt.Fprintf(stderr, "open TRK input %q: %v\n", *input, err)
 		return 1
 	}
 	track, parseErr := trk.Parse(inputFile)
 	closeErr := inputFile.Close()
 	if parseErr != nil {
-		fmt.Fprintf(stderr, "parse TRK: %v\n", parseErr)
+		fmt.Fprintf(stderr, "invalid TRK file %q: %v\n", *input, parseErr)
 		return 1
 	}
 	if closeErr != nil {
@@ -142,7 +150,7 @@ func run(args []string, stdout, stderr io.Writer) int {
 	if err := chartwriter.Write(&chartData, converted, chartwriter.Options{
 		Name: *name, Artist: *artist, Charter: *charter, OffsetSeconds: chartOffset,
 	}); err != nil {
-		fmt.Fprintf(stderr, "write chart: %v\n", err)
+		fmt.Fprintf(stderr, "prepare chart output: %v\n", err)
 		return 1
 	}
 
@@ -158,10 +166,18 @@ func run(args []string, stdout, stderr io.Writer) int {
 		fmt.Fprintf(stdout, "Exported %s -> %s\n", *input, dir)
 	} else {
 		if err := os.WriteFile(outputPath, chartData.Bytes(), 0644); err != nil {
-			fmt.Fprintf(stderr, "write output: %v\n", err)
+			fmt.Fprintf(stderr, "write chart output %q: %v\n", *output, err)
 			return 1
 		}
 		fmt.Fprintf(stdout, "Converted %s -> %s\n", *input, *output)
 	}
 	return 0
+}
+
+func sameExistingFile(first, second string) bool {
+	firstInfo, firstErr := os.Stat(first)
+	if firstErr != nil { return false }
+	secondInfo, secondErr := os.Stat(second)
+	if secondErr != nil { return false }
+	return os.SameFile(firstInfo, secondInfo)
 }
