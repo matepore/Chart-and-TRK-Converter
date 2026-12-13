@@ -28,6 +28,14 @@ func run(args []string, stdout, stderr io.Writer) int {
 	name := flags.String("name", "", "song name (required)")
 	artist := flags.String("artist", "", "song artist (required)")
 	charter := flags.String("charter", "", "chart author (required)")
+	album := flags.String("album", "", "song album (optional)")
+	genre := flags.String("genre", "", "song genre (optional)")
+	year := flags.String("year", "", "release year (optional)")
+	songLength := flags.String("song-length", "", "song duration in milliseconds (optional)")
+	diffGuitar := flags.String("diff-guitar", "", "guitar difficulty value for song.ini (optional)")
+	previewStart := flags.String("preview-start-time", "", "preview start time in milliseconds (optional)")
+	icon := flags.String("icon", "", "Clone Hero song icon name (optional)")
+	count := flags.String("count", "", "song.ini count value (optional)")
 	offset := flags.Float64("offset", 0, "explicit Clone Hero [Song] Offset in seconds (default: 0)")
 	autoOffset := flags.Bool("auto-offset", false, "use the first stored BPM marker time as a candidate Clone Hero offset")
 	flags.Usage = func() {
@@ -132,7 +140,8 @@ func run(args []string, stdout, stderr io.Writer) int {
 
 	var chartData bytes.Buffer
 	if err := chartwriter.Write(&chartData, converted, chartwriter.Options{
-		Name: *name, Artist: *artist, Charter: *charter, OffsetSeconds: chartOffset,
+		Name: *name, Artist: *artist, Album: *album, Genre: *genre, Year: *year, Charter: *charter,
+			SongLength: *songLength, DiffGuitar: *diffGuitar, PreviewStartTime: *previewStart, Icon: *icon, Count: *count, OffsetSeconds: chartOffset,
 	}); err != nil {
 		fmt.Fprintf(stderr, "write chart: %v\n", err)
 		return 1
