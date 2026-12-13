@@ -97,6 +97,34 @@ func TestRunRejectsConflictingOutputModes(t *testing.T) {
 	}
 }
 
+
+func TestRunAutoOffsetUsesReconstructedAudioOrigin(t *testing.T) {
+	dir := t.TempDir()
+	input := filepath.Join(dir, "source.trk")
+	output := filepath.Join(dir, "result.chart")
+	bpm := testGrid(2, 1, []float64{0.31333333333333335, 100})
+	notes := testGrid(2, 4, []float64{-1, -1, -1, -1, 9.915833333333333, 2, 0, -1})
+	raw := fmt.Sprintf("[Track]\\noffset=\\"47\\"\\nbpm=\\"%s\\"\\nexpert=\\"%s\\"\\n", bpm, notes)
+	if err := os.WriteFile(input, []byte(raw), 0600); err != nil { t.Fatal(err) }
+
+	var stdout, stderr bytes.Buffer
+	args := []string{"-in", input, "-out", output, "-name", "Song", "-artist", "Artist", "-charter", "Charter", "-auto-offset"}
+	if code := run(args, &stdout, &stderr); code != 0 { t.Fatalf("exit code = %d, stderr = %s", code, stderr.String()) }
+	data, err := os.ReadFile(output)
+	if err != nil { t.Fatal(err) }
+	if !strings.Contains(string(data), "Offset = 0.0522222222222222") {
+		t.Fatalf("chart does not contain reconstructed audio offset: %s", data[:min(len(data), 500)])
+	}
+}
+
+func TestRunRejectsAutoOffsetCombinedWithExplicitOffset(t *testing.T) {
+	var stdout, stderr bytes.Buffer
+	args := []string{"-in", "source.trk", "-out", "out.chart", "-name", "Song", "-artist", "Artist", "-charter", "Charter", "-auto-offset", "-offset", "0"}
+	if code := run(args, &stdout, &stderr); code != 2 {
+		t.Fatalf("exit code = %d, want 2", code)
+	}
+}
+
 func TestRunRequiresInputAndOutput(t *testing.T) {
 	var stdout, stderr bytes.Buffer
 	if code := run(nil, &stdout, &stderr); code != 2 {
