@@ -52,7 +52,10 @@ func Write(w io.Writer, source *chart.Chart) error {
 		{chart.Rookie,"rookie"}, {chart.Medium,"medium"}, {chart.Expert,"expert"},
 	} {
 		notes := append([]chart.Note(nil), source.Difficulties[pair.difficulty]...)
-		sortNotes(notes)
+		sort.SliceStable(notes, func(i, j int) bool {
+			if notes[i].Tick != notes[j].Tick { return notes[i].Tick < notes[j].Tick }
+			return notes[i].Lane < notes[j].Lane
+		})
 		for i := 1; i < len(notes); i++ {
 			if notes[i].Tick == notes[i-1].Tick && notes[i].Lane == notes[i-1].Lane {
 				return fmt.Errorf("%w in %s at tick %d, lane %d", ErrDuplicateTRKNote, pair.difficulty, notes[i].Tick, notes[i].Lane)
@@ -77,14 +80,6 @@ func Write(w io.Writer, source *chart.Chart) error {
 	_, err = io.WriteString(w, b.String())
 	if err != nil { return fmt.Errorf("write TRK file: %w", err) }
 	return nil
-}
-
-func sortNotes(notes []chart.Note) {
-	for i := 1; i < len(notes); i++ {
-		for j := i; j > 0 && (notes[j].Tick < notes[j-1].Tick || (notes[j].Tick == notes[j-1].Tick && notes[j].Lane < notes[j-1].Lane)); j-- {
-			notes[j], notes[j-1] = notes[j-1], notes[j]
-		}
-	}
 }
 
 func encodeGrid(width, height int, values []float64) (string, error) {
