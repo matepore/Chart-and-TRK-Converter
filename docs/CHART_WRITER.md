@@ -37,3 +37,7 @@ The writer intentionally does not emit source strum modes. Clone Hero has separa
 ## Validation
 
 The writer rejects missing/invalid tempo data, negative event ticks, invalid note lanes/durations, invalid metadata line breaks, and multiple tempo changes that quantize to the same tick. It sorts copies of note and tempo slices, leaving the source model unchanged.
+
+## Reverse conversion
+
+The companion [Clone Hero chart reader](CHART_READER.md) parses `[Song]`, `[SyncTrack]`, and the five-lane guitar Single sections into the shared intermediate model. The reverse conversion writes version-601 TRK grids. See the reader documentation for difficulty filtering, Hard fallback, Auto strum, and offset limitations.
