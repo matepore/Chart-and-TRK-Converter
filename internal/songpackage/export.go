@@ -32,10 +32,9 @@ type Metadata struct {
 	DiffGuitar string
 	PreviewStartTime string
 	Icon string
-	Count string
 }
 
-// Export creates <Artist> - <Name>/{notes.chart,song.ini,song.<extension>}.
+// Export creates <Artist> - <Name> (<Charter>)/{notes.chart,song.ini,song.<extension>}.
 // Audio bytes are copied unchanged; the original file is never modified.
 func Export(chartData []byte, audioPath, outputRoot string, metadata Metadata) (string, error) {
 	if len(chartData) == 0 {
@@ -59,7 +58,7 @@ func Export(chartData []byte, audioPath, outputRoot string, metadata Metadata) (
 		return "", fmt.Errorf("%w: %q is not a regular file", ErrInvalidAudio, audioPath)
 	}
 
-	folder := safeFolderName(metadata.Artist + " - " + metadata.Name)
+	folder := safeFolderName(metadata.Artist + " - " + metadata.Name + " (" + metadata.Charter + ")")
 	if err := validateFolderName(folder); err != nil {
 		return "", err
 	}
@@ -103,7 +102,7 @@ func validateMetadata(m Metadata) error {
 	}
 	optional := []struct{name, value string}{
 		{"album", m.Album}, {"genre", m.Genre}, {"year", m.Year}, {"song_length", m.SongLength},
-		{"diff_guitar", m.DiffGuitar}, {"preview_start_time", m.PreviewStartTime}, {"icon", m.Icon}, {"count", m.Count},
+		{"diff_guitar", m.DiffGuitar}, {"preview_start_time", m.PreviewStartTime}, {"icon", m.Icon},
 	}
 	for _, field := range append(required, optional...) {
 		if strings.ContainsAny(field.value, "\r\n") {
@@ -117,7 +116,7 @@ func validateMetadata(m Metadata) error {
 	}
 	for _, field := range []struct{name, value string}{
 		{"song_length", m.SongLength}, {"diff_guitar", m.DiffGuitar},
-		{"preview_start_time", m.PreviewStartTime}, {"count", m.Count},
+		{"preview_start_time", m.PreviewStartTime},
 	} {
 		if field.value != "" {
 			if _, err := strconv.ParseUint(field.value, 10, 64); err != nil {
@@ -141,7 +140,6 @@ func iniText(m Metadata) string {
 	writeINIField(&b, "diff_guitar", m.DiffGuitar)
 	writeINIField(&b, "preview_start_time", m.PreviewStartTime)
 	writeINIField(&b, "icon", m.Icon)
-	writeINIField(&b, "count", m.Count)
 	return b.String()
 }
 
@@ -157,7 +155,7 @@ func writeINIField(b *strings.Builder, key, value string) {
 
 func validateFolderName(folder string) error {
 	if folder == "" {
-		return fmt.Errorf("%w; artist and song name do not form a valid Windows folder name", ErrUnsafeFolderName)
+		return fmt.Errorf("%w; artist, song name, and charter do not form a valid Windows folder name", ErrUnsafeFolderName)
 	}
 	if units := len(utf16.Encode([]rune(folder))); units > 255 {
 		return fmt.Errorf("%w: generated folder name is %d UTF-16 code units; Windows allows at most 255", ErrUnsafeFolderName, units)

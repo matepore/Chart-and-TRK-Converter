@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="dark">
+  <title>Chart &amp; TRK Converter</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main class="shell">
+    <header class="header">
+      <div class="brand-mark">CT</div>
+      <div><h1>Chart &amp; TRK Converter</h1><p>Convert Chiptune Champion tracks for Clone Hero</p></div>
+    </header>
+    <section class="panel">
+      <h2>Source</h2>
+      <label for="trkPath">Chiptune Champion track (.trk) <span class="required">*</span></label>
+      <div class="file-row"><input id="trkPath" type="text" readonly placeholder="Choose a .trk file"><button class="secondary" id="browseTRK" type="button">Browse</button></div>
+    </section>
+    <section class="panel">
+      <h2>Output</h2>
+      <div class="mode-switch">
+        <label><input type="radio" name="mode" value="chart" checked> Chart file only</label>
+        <label><input type="radio" name="mode" value="song"> Complete song folder</label>
+      </div>
+      <div id="chartOutput">
+        <label for="outputPath">Output .chart file <span class="required">*</span></label>
+        <div class="file-row"><input id="outputPath" type="text" readonly placeholder="Choose where to save notes.chart"><button class="secondary" id="browseOutput" type="button">Browse</button></div>
+      </div>
+      <div id="songOutput" class="hidden">
+        <label for="audioPath">Song audio file <span class="required">*</span></label>
+        <div class="file-row"><input id="audioPath" type="text" readonly placeholder="Choose the original audio file"><button class="secondary" id="browseAudio" type="button">Browse</button></div>
+        <label for="outputDir">Parent output directory <span class="required">*</span></label>
+        <div class="file-row"><input id="outputDir" type="text" readonly placeholder="Choose the Clone Hero Songs directory"><button class="secondary" id="browseDir" type="button">Browse</button></div>
+        <p class="hint">A folder named "Artist - Song Name (Charter)" will contain notes.chart, song.ini and a copy of the original audio.</p>
+      </div>
+    </section>
+    <section class="panel">
+      <h2>Song information</h2>
+      <div class="grid">
+        <div><label for="name">Song name <span class="required">*</span></label><input id="name" type="text" placeholder="Song name"></div>
+        <div><label for="artist">Artist <span class="required">*</span></label><input id="artist" type="text" placeholder="Artist"></div>
+        <div class="full"><label for="charter">Charter <span class="required">*</span></label><input id="charter" type="text" placeholder="Original chart author"></div>
+      </div>
+      <details><summary>Optional Clone Hero metadata</summary>
+        <div class="grid optional-grid">
+          <div><label for="album">Album</label><input id="album"></div>
+          <div><label for="genre">Genre</label><input id="genre"></div>
+          <div><label for="year">Year</label><input id="year"></div>
+          <div><label for="songLength">Song length (ms)</label><input id="songLength" inputmode="numeric"></div>
+          <div><label for="diffGuitar">Guitar difficulty</label><input id="diffGuitar" inputmode="numeric"></div>
+          <div><label for="previewStart">Preview start time (ms)</label><input id="previewStart" inputmode="numeric"></div>
+          <div><label for="icon">Icon</label><input id="icon"></div>
+
+        </div>
+      </details>
+    </section>
+    <section class="panel">
+      <h2>Timing</h2>
+      <div class="timing-row">
+        <label class="check"><input id="autoOffset" type="checkbox"> Use experimental automatic offset</label>
+        <div class="offset-field"><label for="offset">Manual offset (seconds)</label><input id="offset" type="number" step="any" value="0"></div>
+      </div>
+      <p class="hint">Automatic offset uses the first stored TRK BPM marker. It is experimental; the default offset is zero.</p>
+    </section>
+    <footer class="actions"><div id="status" class="status" role="status">Ready.</div><button id="convert" class="primary" type="button">Convert</button></footer>
+  </main>
+  <script src="app.js"></script>
+</body>
+</html>

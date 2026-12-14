@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, 'feature/**']
   pull_request:
     branches: [main]
 
@@ -20,8 +20,26 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
         with:
-          go-version: '1.23.x'
+          go-version: '1.25.x'
           cache: false
+      - name: Install MinGW-w64
+        if: runner.os == 'Windows'
+        uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          update: true
+          install: mingw-w64-ucrt-x86_64-gcc
+          path-type: inherit
+      - name: Install Wails CLI
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          go install github.com/wailsapp/wails/v2/cmd/wails@v2.17.0
+          "$env:USERPROFILE\go\bin" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+      - name: Verify Go module files are tidy
+        run: |
+          go mod tidy
+          git diff --exit-code -- go.mod go.sum
       - name: Run tests
         run: go test ./...
       - name: Run static analysis
@@ -31,13 +49,28 @@ jobs:
         run: go test -race ./...
       - name: Compile all packages
         run: go build ./...
-      - name: Build Windows x64 executable
+      - name: Build Windows x64 CLI executable
         if: runner.os == 'Windows'
         run: go build -trimpath -ldflags="-s -w" -o chart-trk-converter.exe ./cmd/chart-trk-converter
-      - name: Upload Windows x64 executable
+      - name: Build Windows x64 GUI executable
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          Push-Location cmd/chart-trk-converter-gui
+          wails build -platform windows/amd64 -webview2 embed -clean
+          Pop-Location
+          Copy-Item cmd/chart-trk-converter-gui/build/bin/Chart-and-TRK-Converter-GUI.exe chart-trk-converter-gui.exe
+      - name: Upload Windows x64 CLI
         if: runner.os == 'Windows'
         uses: actions/upload-artifact@v4
         with:
-          name: chart-trk-converter-windows-x64
+          name: chart-trk-converter-cli-windows-x64
           path: chart-trk-converter.exe
+          if-no-files-found: error
+      - name: Upload Windows x64 GUI
+        if: runner.os == 'Windows'
+        uses: actions/upload-artifact@v4
+        with:
+          name: chart-trk-converter-gui-windows-x64
+          path: chart-trk-converter-gui.exe
           if-no-files-found: error

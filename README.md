@@ -1,19 +1,21 @@
 # Chart and TRK Converter
 
-A standalone Windows x64 command-line tool to convert Chiptune Champion version 601 `.trk` files into Clone Hero songs.
+A Windows x64 application suite for converting Chiptune Champion version 601 `.trk` files into Clone Hero songs, with both a command-line interface and a graphical desktop application.
 
 ## Current capabilities
 
 - Convert a TRK file into a Clone Hero `.chart`.
 - Export a complete song folder containing `notes.chart`, `song.ini`, and the selected audio copied byte-for-byte as `song.<original extension>`.
-- Name the output folder `Artist - Song Name`.
+- Name the output folder `Artist - Song Name (Charter)`, with the charter credit in parentheses at the end.
 - Require song name, artist, and charter.
-- Accept optional Clone Hero song metadata: album, genre, year, song length, guitar difficulty, preview start time, icon, and count.
+- Accept optional Clone Hero song metadata: album, genre, year, song length, guitar difficulty, preview start time, and icon.
 - Preserve the original audio format and extension; the tool does not transcode audio.
 
 The user has tested four songs: three converted successfully without reported timing issues; Pixelated Rainbow was reported as having inconsistent timing. This is currently treated as a possible source-chart mapping issue, not a confirmed general converter defect. No automatic tempo correction is applied.
 
 The CLI includes an experimental `-auto-offset` option, which uses the first stored BPM marker timestamp as a candidate `[Song] Offset`. It remains opt-in and is not recommended as a default until validated in Clone Hero.
+
+The Windows GUI is part of the application suite. It uses Wails v2, shares the same Go conversion pipeline as the CLI, and has an entirely English interface.
 
 ## Export a complete Clone Hero song folder
 
@@ -25,7 +27,7 @@ This creates:
 
 ```text
 Clone Hero Songs/
-└── Artist - Song Name/
+└── Artist - Song Name (Charter)/
     ├── notes.chart
     ├── song.ini
     └── song.ogg
@@ -33,10 +35,12 @@ Clone Hero Songs/
 
 The output folder is not overwritten if it already exists. Files are first written to a temporary staging folder and published only after the chart, metadata, and audio copy are complete.
 
+**Charter credit:** We strongly recommend entering the original charter in the charter field. If you do not know whom to credit for the original Chiptune Champion songs, please credit **Blake Garner**.
+
 ### Optional song.ini metadata
 
 ```powershell
-chart-trk-converter.exe -in "song.trk" -audio "song.ogg" -out-dir "Clone Hero Songs" -name "Song Name" -artist "Artist" -charter "Charter" -album "Album" -genre "Rock" -year "2026" -song-length 350206 -diff-guitar 2 -preview-start-time 154450 -icon "iconname" -count 0
+chart-trk-converter.exe -in "song.trk" -audio "song.ogg" -out-dir "Clone Hero Songs" -name "Song Name" -artist "Artist" -charter "Charter" -album "Album" -genre "Rock" -year "2026" -song-length 350206 -diff-guitar 2 -preview-start-time 154450 -icon "iconname"
 ```
 
 Optional flags:
@@ -47,9 +51,8 @@ Optional flags:
 - `-diff-guitar`: Clone Hero guitar difficulty value.
 - `-preview-start-time`: preview start in milliseconds.
 - `-icon`: song icon identifier.
-- `-count`: song.ini count value.
 
-Optional fields are omitted when not supplied. Numeric fields (`song-length`, `diff-guitar`, `preview-start-time`, `count`) must be non-negative integers. The converter does not infer these values from audio or chart data.
+Optional fields are omitted when not supplied. Numeric fields (`song-length`, `diff-guitar`, `preview-start-time`) must be non-negative integers. The converter does not infer these values from audio or chart data.
 
 ## Export only a .chart file
 
@@ -72,9 +75,45 @@ The chart writer checks tempo range and tick collisions, note lane/tick/sustain 
 
 CLI argument/configuration errors return exit code 2; file, parsing, conversion, and export failures return exit code 1. The tool validates and converts the complete TRK before writing a chart or publishing a song folder.
 
+## Graphical application
+
+The Windows desktop GUI is built with Wails v2.17.0 and plain HTML, CSS, and JavaScript. It does not require Node.js or a frontend framework. The GUI and CLI call the same Go application service.
+
+### Build prerequisites
+
+- Go 1.25.0 or newer (required by Wails v2.17.0).
+- Wails CLI v2.17.0.
+- MinGW-w64 GCC (64-bit).
+- Microsoft Edge WebView2 Runtime.
+
+The `-webview2 embed` build option bundles Wails' WebView2 loader/bootstrapper support, not the full WebView2 Runtime. The target Windows system must have the WebView2 Runtime installed.
+
+Install the matching Wails CLI:
+
+```powershell
+go install github.com/wailsapp/wails/v2/cmd/wails@v2.17.0
+```
+
+From the GUI project directory, run the development application:
+
+```powershell
+cd cmd/chart-trk-converter-gui
+wails dev
+```
+
+Build the Windows x64 GUI executable:
+
+```powershell
+wails build -platform windows/amd64 -webview2 embed -clean
+```
+
+The executable is written to `cmd/chart-trk-converter-gui/build/bin/Chart-and-TRK-Converter-GUI.exe`.
+
+The GUI currently supports TRK-to-CHART conversion. Reverse .chart-to-.trk conversion is a planned future direction and is not implemented yet.
+
 ## Development
 
-The converter is written in Go. The future GUI should reuse the same conversion and song-package export packages rather than implement separate conversion logic.
+The converter is written in Go. Format readers and writers should remain separate from the shared intermediate chart model so additional conversion directions can be added without duplicating conversion logic.
 
 Run tests:
 
@@ -94,11 +133,11 @@ Build a standalone Windows x64 executable:
 GOOS=windows GOARCH=amd64 go build -trimpath -ldflags="-s -w" -o chart-trk-converter.exe ./cmd/chart-trk-converter
 ```
 
-GitHub Actions tests on Ubuntu and Windows and uploads a Windows x64 executable artifact. A tagged-release workflow also builds the standalone executable and publishes it with a SHA-256 checksum.
+GitHub Actions tests and analyzes the project on Ubuntu and Windows. The Windows job uploads the CLI and GUI executables as two separate artifacts. The latest verified CI run is [run #96](https://github.com/matepore/Chart-and-TRK-Converter/actions/runs/49174307917), which passed on Ubuntu and Windows for commit `d6ad4ce4916ef9c32ad11025baf93b14dc09561b`. A tagged release publishes two separate ZIP downloads, one containing only the CLI executable and one containing only the GUI executable, with SHA-256 checksums.
 
 ## Downloading a release
 
-When a version is ready for distribution, a Git tag beginning with `v` (for example, `v0.1.0`) triggers the release workflow. It runs the tests, builds `chart-trk-converter-windows-x64.exe`, calculates `SHA256SUMS.txt`, and publishes both files in a GitHub Release. No release has been published by this workflow yet.
+A Git tag beginning with `v` (for example, `v1.0.0`) triggers the release workflow. It runs the tests, builds the CLI and GUI executables, packages them separately as `Chart-and-TRK-Converter-CLI-windows-x64.zip` and `Chart-and-TRK-Converter-GUI-windows-x64.zip`, calculates `SHA256SUMS.txt`, and publishes the two ZIP downloads and checksums in a GitHub Release. No GitHub Release has been published by this workflow yet. The CI build has verified both Windows executables and their separate workflow artifacts; the tagged ZIP packaging and publication path still need a first release run.
 
 ## Documentation
 

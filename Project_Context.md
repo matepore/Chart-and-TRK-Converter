@@ -1,8 +1,8 @@
 # Project Context — Chart and TRK Converter
 
-Last updated: 2026-12-13
+Last updated: 2026-12-14
 
- > Current status: the CLI supports chart-only output and complete Clone Hero song-folder export. The CLI also has an experimental `-auto-offset` mode that writes the first stored TRK BPM marker time to Clone Hero `[Song] Offset`; default behavior remains zero. The user has confirmed that complete song-folder export works in a new-song test. Timing still requires Clone Hero playback validation. Timing offset remains an opt-in experiment; do not use it as the default. Current metadata/CLI validation is running in GitHub Actions run `49067444643` (commit `472e60ce7911806e96954af44ee9f10f5bd03604`).
+> Current status (2026-12-14): the CLI and Wails v2 Windows GUI are implemented on `main` after merging `feature/wails-gui`. Both use the shared `internal/application` service. CI run #96 passed on Ubuntu and Windows, including Windows x64 CLI and GUI builds and separate artifacts. The user also manually tested the GUI successfully. The first tagged ZIP packaging/release run has not yet been performed. The experimental first-marker offset remains opt-in.
 
 This file is the handoff document for continuing development in another chat or development session. Update it in every project commit that changes code, tests, build configuration, or project decisions. Keep it factual: distinguish implemented behavior, verified results, assumptions, and open questions.
 
@@ -12,7 +12,7 @@ Create a standalone Windows x64 application that converts Chiptune Champion `.tr
 
 The user wants to distribute a compiled executable to other people without requiring them to install Python, Go, or another language runtime. Go is the chosen implementation language because it can produce a native Windows executable with its runtime linked into the binary.
 
-Initial delivery should be a command-line application. A graphical interface can be considered after the conversion pipeline is correct and tested.
+The application provides both a command-line interface and a graphical Windows desktop interface. Both share the same conversion service and core pipeline.
 
 Repository: https://github.com/matepore/Chart-and-TRK-Converter
 
@@ -20,7 +20,12 @@ Repository: https://github.com/matepore/Chart-and-TRK-Converter
 
 - Deliver a compiled Windows x64 `.exe`; source compilation can remain optional for end users.
 - Do not use Python for the distributed application.
-- Prioritize correctness and automated tests over an early GUI.\n- The optional `-auto-offset` mode is experimental and uses the first stored BPM marker timestamp. The default output offset remains zero; never silently change it until in-game playback validates the mapping.\n- Complete song-folder export creates `<Artist> - <Song Name>/notes.chart`, `song.ini`, and `song.<original audio extension>`.\n- `song.ini` contains `[song]`, `name`, `artist`, `charter`, and optional `album`, `genre`, `year`, `song_length`, `diff_guitar`, `preview_start_time`, `icon`, and `count` fields when provided. Empty optional fields are omitted. `song_length`, `diff_guitar`, `preview_start_time`, and `count` are validated as non-negative integers.\n- Audio is copied byte-for-byte without decoding or re-encoding. The user selects a format supported by Clone Hero.\n- The future GUI should let the user browse for the `.trk` and audio files and invoke the same conversion/export core as the CLI.
+- Prioritize correctness and automated tests over an early GUI.
+- The optional `-auto-offset` mode is experimental and uses the first stored BPM marker timestamp. The default output offset remains zero; never silently change it until in-game playback validates the mapping.
+- Complete song-folder export creates `<Artist> - <Song Name> (<Charter>)/notes.chart`, `song.ini`, and `song.<original audio extension>`.
+- `song.ini` contains `[song]`, `name`, `artist`, `charter`, and optional `album`, `genre`, `year`, `song_length`, `diff_guitar`, `preview_start_time`, and `icon` when provided. Empty optional fields are omitted. `song_length`, `diff_guitar`, `preview_start_time` are validated as non-negative integers.
+- Audio is copied byte-for-byte without decoding or re-encoding. The user selects a format supported by Clone Hero.
+- The CLI and Windows GUI use the same conversion service; the GUI uses Wails v2 and plain HTML/CSS/JavaScript.
 - Keep project-specific format handling separate from generic timing/chart-writing code where practical.
 - Do not guess at timing or offset behavior. Validate it against real songs and Clone Hero playback.
 - Preserve source note data where possible; do not silently snap or discard data.
@@ -59,7 +64,7 @@ Repository: https://github.com/matepore/Chart-and-TRK-Converter
 
 Module: `github.com/matepore/Chart-and-TRK-Converter`
 
-Go version declared in `go.mod`: 1.23.
+Go version declared in `go.mod`: 1.25.0 (required by Wails v2.17.0).
 
 ## 4. Implemented components
 
@@ -252,7 +257,7 @@ See [docs/CHART_WRITER.md](docs/CHART_WRITER.md). The writer emits 4/4 time sign
 
 ## 13. CLI
 
-`cmd/chart-trk-converter` implements a command-line interface. Required flags are `-in` and `-out`. Optional flags are `-name`, `-artist`, `-charter`, and `-offset` (seconds). The default `[Song] Offset` is zero; it is not inferred from `SourceOriginSeconds` or the TRK editor pixel offset. The CLI parses the entire input and converts it before creating the output file, rejects identical absolute input/output paths, and returns nonzero on errors. Usage: `chart-trk-converter -in input.trk -out output.chart [options]`.
+`cmd/chart-trk-converter` implements the command-line interface. It supports mutually exclusive chart-only (`-out`) and complete song-folder (`-audio`, `-out-dir`) modes. Required song metadata is `-name`, `-artist`, and `-charter`; optional metadata flags are `-album`, `-genre`, `-year`, `-song-length`, `-diff-guitar`, `-preview-start-time`, and `-icon`. `-offset` specifies seconds, while `-auto-offset` is an experimental alternative based on the first stored BPM marker. The default `[Song] Offset` is zero. The CLI parses and converts the complete input before writing output, validates input/output collisions, and returns nonzero on errors.
 
 
 ## 14. CLI end-to-end test
@@ -263,13 +268,13 @@ See [docs/CHART_WRITER.md](docs/CHART_WRITER.md). The writer emits 4/4 time sign
 ## 15. Complete song-folder export — 2026-12-13
 
 New package `internal/songpackage`:
-- `Export(chartData, audioPath, outputRoot, metadata)` creates `<Artist> - <Song Name>`.
+- `Export(chartData, audioPath, outputRoot, metadata)` creates `<Artist> - <Song Name> (<Charter>)`.
 - Output files are `notes.chart`, `song.ini`, and `song<original extension>`.
 - `song.ini` currently writes a lower-case `[song]` section and `name`, `artist`, and `charter` keys, following the style of the user's supplied example.
 - Audio is copied byte-for-byte, with no decoding or re-encoding.
 - Folder names replace Windows-invalid path characters and prefix reserved Windows device names.
 - Existing destination folders are not overwritten. Files are staged in a temporary sibling folder and published by rename only after all three files have been written.
-- Current optional song.ini fields are not written. The user's example includes `album`, `genre`, `year`, `song_length`, `diff_guitar`, `preview_start_time`, `icon`, and `count`; determine which are appropriate/defaultable before adding them.
+- Optional `song.ini` fields are supported: `album`, `genre`, `year`, `song_length`, `diff_guitar`, `preview_start_time`, and `icon`. Empty values are omitted; numeric values are validated as non-negative integers. The `count` field is intentionally not part of the metadata model or output.
 
 CLI now supports two mutually exclusive modes:
 ```powershell
@@ -304,7 +309,6 @@ song_length = ...
 diff_guitar = ...
 preview_start_time = ...
 icon = ...
-count = ...
 ```
 Required fields are generated, and optional fields are emitted only when supplied through CLI flags. Empty optional values are omitted.
 
@@ -341,11 +345,11 @@ The user asked to prioritize the rest of the application rather than spend more 
 
 The song-package exporter now supports optional Clone Hero `song.ini` fields:
 - `album`, `genre`, `year`, `icon` are text.
-- `song_length`, `diff_guitar`, `preview_start_time`, and `count` are non-negative integer strings.
+- `song_length`, `diff_guitar`, `preview_start_time` are non-negative integer strings.
 - Empty optional fields are omitted.
 - Required `name`, `artist`, and `charter` remain required.
 - Field order follows the user's supplied example.
-- CLI flags are `-album`, `-genre`, `-year`, `-song-length`, `-diff-guitar`, `-preview-start-time`, `-icon`, and `-count`.
+- CLI flags are `-album`, `-genre`, `-year`, `-song-length`, `-diff-guitar`, `-preview-start-time`, and `-icon`.
 - `song-length` and `preview-start-time` are in milliseconds.
 - Values are supplied explicitly; the converter does not infer album/year/genre/icon or derive duration/preview/difficulty automatically.
 
@@ -384,3 +388,90 @@ Potential follow-up review points:
 5. Add/retain Windows-specific tests for reserved names, trailing dots/spaces, Unicode, and file alias detection; run these on the Windows CI job.
 6. `docs/TRK_FORMAT.md` now documents the reader's current validation rules; update it alongside future parser behavior changes.
 7. Validate malformed and edge-case fixtures without committing copyrighted sample songs.
+
+
+## 12. GUI implementation — Wails v2
+
+Development branch: feature/wails-gui, created from main commit a6758087863877935cc0370b107fe606563b7d26.
+
+### Decisions
+- Use Wails v2.17.0, Go 1.25.0, and plain HTML/CSS/JavaScript without a frontend framework.
+- The complete GUI is English-only: window title, labels, controls, dialogs, status messages, and errors.
+- Keep the existing CLI and its behavior. The GUI is a separate Windows executable.
+- Use Wails native file dialogs for TRK, audio, chart output, and output directory selection.
+- Reuse the same application conversion service from both CLI and GUI. The service coordinates the existing TRK parser, intermediate chart conversion, Clone Hero writer, and song-folder exporter.
+- Keep the intermediate chart model format-neutral. Future .chart-to-.trk support should be added as a separate source/destination path.
+
+### Current GUI scope
+- Select a Chiptune Champion .trk source.
+- Export either a standalone Clone Hero .chart file or a complete song folder with original audio.
+- Enter required song name, artist, and charter metadata.
+- Enter optional Clone Hero metadata.
+- Choose default zero offset, a manual offset, or the experimental first-BPM-marker offset.
+- The interface is written entirely in English.
+
+### Future work
+- Implement a Clone Hero .chart reader and a Chiptune Champion .trk writer, then add reverse conversion.
+- Perform the first tagged release run and verify both ZIP contents and `SHA256SUMS.txt`.
+- Continue Windows runtime testing on supported Windows versions with WebView2 Runtime.
+
+### Attribution guidance
+The README strongly recommends crediting the original charter in the Clone Hero charter field. When the original charter of a Chiptune Champion song is unknown, the README asks users to credit Blake Garner. This is user-provided attribution guidance, not a claim independently verified by the project.
+
+## 20. Wails GUI integration and build pipeline — 2026-12-13
+
+The `feature/wails-gui` branch contains the first Windows GUI implementation and a shared `internal/application` conversion service.
+
+### Architecture and interface contract
+- The CLI and Wails GUI both call `application.ConvertTRKToChart`; conversion logic is not duplicated in the GUI.
+- The application request/result and metadata structs use explicit lower-camel-case JSON tags. This matches the JavaScript request object and the frontend's `result.outputPath` lookup.
+- The Wails GUI is Windows-only. `main_nonwindows.go` provides a small non-Windows entry point so `go test ./...`, `go vet ./...`, and `go build ./...` can still enumerate/build all packages on Linux.
+- The GUI output name is `Chart-and-TRK-Converter-GUI.exe`, distinct from the CLI executable.
+- The frontend is plain HTML/CSS/JavaScript. No Node.js package manager or frontend framework is used.
+- The future reverse conversion remains unimplemented. Keep format readers/writers separate around the neutral chart model.
+
+### Windows build requirements
+- Go 1.25.0 or newer and Wails CLI v2.17.0.
+- MinGW-w64 GCC for the Windows Wails build.
+- Microsoft Edge WebView2 Runtime on the target machine.
+- `wails build -platform windows/amd64 -webview2 embed -clean` is the documented GUI build command. Embedding the WebView2 loader/bootstrapper does not bundle the full WebView2 Runtime.
+
+### CI and release behavior
+- CI runs on Ubuntu and Windows for pushes to `main` and `feature/**` branches, and for pull requests targeting `main`.
+- The Windows job installs MinGW-w64 through the MSYS2 UCRT64 environment and the matching Wails CLI, then builds both the CLI and GUI executables. The GUI build uses the Wails CLI, not a plain `go build -o` command.
+- The tagged release workflow builds both Windows x64 executables and includes both in `SHA256SUMS.txt`.
+- Workflow correctness and output paths must be confirmed by actual GitHub Actions runs. Do not describe the GUI as release-ready until those builds pass and it has been tested on Windows with WebView2 Runtime.
+
+### Verification status
+- The initial GUI commit on this branch was `c6cc9a637c018302bfb3179ad6e7d70327960659`, based on `a6758087863877935cc0370b107fe606563b7d26`.
+- This consolidated integration update adds explicit JSON serialization tags, a non-Windows package stub, Wails-specific Windows build steps in CI/release workflows, distinct GUI naming, and corresponding documentation.
+- The final feature-branch head and GitHub Actions run #96 were checked; both Ubuntu and Windows jobs passed. The user also manually tested the GUI successfully.
+
+
+## 21. User-requested export and distribution refinements
+
+- Clone Hero song folders are named `<Artist> - <Song Name> (<Charter>)`; the charter is appended in parentheses after the song name.
+- The `count` field has been removed from the GUI, application metadata, CLI flags, exporter, tests, and documentation. It is not written to `song.ini`.
+- CI uploads the CLI and GUI executables as separate Windows x64 artifacts. Tagged releases package them into two separate ZIP downloads; the GUI ZIP contains only the GUI executable and the CLI ZIP contains only the CLI executable. SHA-256 checksums cover both ZIPs.
+
+
+## 22. Final GUI integration and current release readiness — 2026-12-14
+
+- `feature/wails-gui` was merged into `main` after the final documentation refresh. See the merge commit recorded in the repository history.
+- The final feature head passed CI run #96: Ubuntu and Windows jobs succeeded; Windows built both x64 executables and uploaded separate artifacts.
+- The user manually tested the GUI successfully.
+- Song-folder names follow `<Artist> - <Song Name> (<Charter>)`. The `count` metadata field is not supported or written.
+- CI artifacts and release downloads are intentionally separate for CLI and GUI. The release workflow is configured to publish `Chart-and-TRK-Converter-CLI-windows-x64.zip`, `Chart-and-TRK-Converter-GUI-windows-x64.zip`, and `SHA256SUMS.txt`.
+- No tagged GitHub Release has yet been published; verify the ZIP contents and checksums during the first tagged release.
+- The experimental `-auto-offset` behavior remains opt-in. The Pixelated Rainbow timing concern remains a watch item and must not trigger a global timing-policy change without further evidence.
+
+
+## 22. Final GUI integration and current release readiness — 2026-12-14
+
+- `feature/wails-gui` is merged into `main` after the final documentation refresh.
+- The final feature head passed CI run #96: Ubuntu and Windows jobs succeeded; Windows built both x64 executables and uploaded separate artifacts. Ubuntu additionally passed the race detector.
+- The user manually tested the GUI successfully.
+- Song-folder names follow `<Artist> - <Song Name> (<Charter>)`. The `count` metadata field is not supported or written.
+- CI artifacts and release downloads are intentionally separate for CLI and GUI. The release workflow is configured to publish `Chart-and-TRK-Converter-CLI-windows-x64.zip`, `Chart-and-TRK-Converter-GUI-windows-x64.zip`, and `SHA256SUMS.txt`.
+- No tagged GitHub Release has yet been published; verify ZIP contents and checksums during the first tagged release.
+- The experimental `-auto-offset` behavior remains opt-in. The Pixelated Rainbow timing concern remains a watch item and must not trigger a global timing-policy change without further evidence.
