@@ -22,7 +22,8 @@ func TestFixOverlappingSustainsLeavesEightyMillisecondGapPerLane(t *testing.T) {
 	if err:=FixOverlappingSustains(source,OverlappingSustainGapSeconds);err!=nil{t.Fatal(err)}
 	notes:=source.Difficulties[chart.Expert]
 	if notes[0].SustainTicks!=161 { t.Fatalf("lane 0 sustain = %d ticks, want 161 (80 ms gap rounded to ticks)",notes[0].SustainTicks) }
-	if notes[2].SustainTicks!=384 { t.Fatalf("sustain on lane 1 should not be shortened by lane 2 note: %d",notes[2].SustainTicks) }
+	if notes[1].SustainTicks!=384 { t.Fatalf("sustain on lane 1 should not be shortened by lane 2 note: %d",notes[1].SustainTicks) }
+	if notes[2].SustainTicks!=0 { t.Fatalf("same-lane following tap should remain a tap: %d",notes[2].SustainTicks) }
 }
 
 func TestFixOverlappingSustainsDoesNotChangeNotesWithoutConflict(t *testing.T) {
