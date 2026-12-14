@@ -45,7 +45,7 @@ func Parse(r io.Reader) (*chart.Chart, error) {
 	lineNumber := 0
 	for scanner.Scan() {
 		lineNumber++
-		line := strings.TrimSpace(scanner.Text())
+		line := strings.TrimSpace(strings.TrimPrefix(scanner.Text(), "\uFEFF"))
 		if line == "" || strings.HasPrefix(line, "//") || strings.HasPrefix(line, ";") { continue }
 		if strings.HasPrefix(line, "[") && strings.HasSuffix(line, "]") {
 			current = section(strings.TrimSpace(line[1:len(line)-1]))
