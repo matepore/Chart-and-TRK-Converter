@@ -80,8 +80,20 @@ func Parse(r io.Reader) (*chart.Chart, error) {
 			if len(fields) == 0 || !strings.EqualFold(fields[0], "N") { continue }
 			if len(fields) != 3 { return nil, fmt.Errorf("line %d: malformed note event %q", lineNumber, value) }
 			lane, e1 := strconv.Atoi(fields[1]); sustain, e2 := strconv.ParseInt(fields[2], 10, 64)
-			if e1 != nil || e2 != nil || tick < 0 || lane < 0 || lane > 4 || sustain < 0 || tick > math.MaxInt64-sustain {
+			if e1 != nil || e2 != nil || tick < 0 || lane < 0 || lane > 7 || sustain < 0 || tick > math.MaxInt64-sustain {
 				return nil, fmt.Errorf("line %d: invalid note event %q", lineNumber, value)
+			}
+			// Clone Hero lanes 5 and 6 are forced-strum and tap modifiers,
+			// not playable frets. Auto strum is used for all imported notes,
+			// so these modifiers have no corresponding TRK data.
+			if lane == 5 || lane == 6 {
+				continue
+			}
+			// Clone Hero open notes (lane 7) have no dedicated lane in the
+			// five-lane TRK format. Map them to the green fret (lane 0), as
+			// in early Guitar Hero chart conventions.
+			if lane == 7 {
+				lane = 0
 			}
 			notes[current] = append(notes[current], chart.Note{Tick: tick, Lane: lane, SustainTicks: sustain, SourceStrumMode: 0})
 		}
