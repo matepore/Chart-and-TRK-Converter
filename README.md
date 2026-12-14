@@ -9,7 +9,7 @@ A Windows x64 application suite for converting between Chiptune Champion version
 - Optionally fix overlapping sustains in either direction, leaving at least 80 ms before the next note in the same lane.
 - Export a complete song folder containing `notes.chart`, `song.ini`, and the selected audio copied byte-for-byte as `song.<original extension>`.
 - Name the output folder `Artist - Song Name (Charter)`, with the charter credit in parentheses at the end.
-- Require song name, artist, and charter.
+- Require song name, artist, and charter for TRK-to-CHART export; reverse conversion does not require song metadata.
 - Accept optional Clone Hero song metadata: album, genre, year, song length, guitar difficulty, preview start time, and icon.
 - Preserve the original audio format and extension; the tool does not transcode audio.
 
@@ -133,7 +133,7 @@ wails build -platform windows/amd64 -webview2 embed -clean
 
 The executable is written to `cmd/chart-trk-converter-gui/build/bin/Chart-and-TRK-Converter-GUI.exe`.
 
-The GUI currently supports TRK-to-CHART conversion. Reverse .chart-to-.trk conversion is a planned future direction and is not implemented yet.
+The GUI supports both TRK-to-CHART and CHART-to-TRK conversion, with a shared optional sustain-correction toggle.
 
 ## Development
 
