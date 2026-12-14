@@ -24,13 +24,19 @@ func FixOverlappingSustains(source *chart.Chart, gapSeconds float64) error {
 			if notes[i].Tick != notes[j].Tick { return notes[i].Tick < notes[j].Tick }
 			return notes[i].Lane < notes[j].Lane
 		})
-		for i := range notes {
-			if notes[i].SustainTicks <= 0 { continue }
-			next := -1
-			for j := i+1; j < len(notes); j++ {
-				if notes[j].Lane == notes[i].Lane { next = j; break }
+		nextByIndex := make([]int, len(notes))
+		lastByLane := [5]int{-1,-1,-1,-1,-1}
+		for i := len(notes)-1; i >= 0; i-- {
+			if notes[i].Lane < 0 || notes[i].Lane > 4 || notes[i].Tick < 0 || notes[i].SustainTicks < 0 {
+				return fmt.Errorf("invalid %s note %d while correcting sustains", difficulty, i+1)
 			}
-			if next < 0 { continue }
+			nextByIndex[i] = lastByLane[notes[i].Lane]
+			lastByLane[notes[i].Lane] = i
+		}
+		for i := range notes {
+			if notes[i].SustainTicks <= 0 || nextByIndex[i] < 0 { continue }
+			next := nextByIndex[i]
+			if notes[i].Tick > int64(^uint64(0)>>1)-notes[i].SustainTicks { return fmt.Errorf("invalid %s sustain endpoint at tick %d", difficulty, notes[i].Tick) }
 			endTick := notes[i].Tick + notes[i].SustainTicks
 			endSeconds, e1 := tempoMap.SecondsAtTick(endTick)
 			nextSeconds, e2 := tempoMap.SecondsAtTick(notes[next].Tick)
@@ -40,6 +46,11 @@ func FixOverlappingSustains(source *chart.Chart, gapSeconds float64) error {
 			if targetEnd <= 0 { notes[i].SustainTicks = 0; continue }
 			targetTick, tickErr := tempoMap.TickAtSeconds(targetEnd)
 			if tickErr != nil { return fmt.Errorf("convert corrected %s sustain endpoint: %w", difficulty, tickErr) }
+			// TickAtSeconds rounds to the nearest tick. Move back if rounding
+			// would leave less than the requested real-time gap.
+			actualEnd, endErr := tempoMap.SecondsAtTick(targetTick)
+			if endErr != nil { return fmt.Errorf("validate corrected %s sustain endpoint: %w", difficulty, endErr) }
+			if actualEnd > targetEnd && targetTick > 0 { targetTick-- }
 			if targetTick <= notes[i].Tick { notes[i].SustainTicks = 0 } else { notes[i].SustainTicks = targetTick-notes[i].Tick }
 		}
 		source.Difficulties[difficulty] = notes
