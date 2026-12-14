@@ -16,7 +16,8 @@ func main() { os.Exit(run(os.Args[1:], os.Stdout, os.Stderr)) }
 func run(args []string, stdout, stderr io.Writer) int {
 	flags := flag.NewFlagSet("chart-trk-converter", flag.ContinueOnError)
 	flags.SetOutput(stderr)
-	input := flags.String("in", "", "input Chiptune Champion .trk file")
+	direction := flags.String("direction", "trk-to-chart", "conversion direction: trk-to-chart or chart-to-trk")
+	input := flags.String("in", "", "input file (.trk or .chart, depending on direction)")
 	output := flags.String("out", "", "output Clone Hero .chart file (chart-only mode)")
 	audio := flags.String("audio", "", "source song audio file (enables complete song-folder export)")
 	outputDir := flags.String("out-dir", "", "parent directory for the exported Artist - Song folder")
@@ -33,9 +34,12 @@ func run(args []string, stdout, stderr io.Writer) int {
 
 	offset := flags.Float64("offset", 0, "explicit Clone Hero [Song] Offset in seconds (default: 0)")
 	autoOffset := flags.Bool("auto-offset", false, "use the first stored BPM marker time as a candidate Clone Hero offset")
+	fixSustains := flags.Bool("fix-overlapping-sustains", false, "leave an 80 ms gap before the next note in the same lane")
 	flags.Usage = func() {
-		fmt.Fprintln(stderr, "Convert a Chiptune Champion .trk file to a Clone Hero chart or complete song folder.")
+		fmt.Fprintln(stderr, "Convert between Chiptune Champion .trk and Clone Hero .chart files.")
+		fmt.Fprintln(stderr, "Use -direction chart-to-trk for reverse conversion; default is trk-to-chart.")
 		fmt.Fprintln(stderr, "\nUsage:")
+		fmt.Fprintln(stderr, "  Reverse: chart-trk-converter -direction chart-to-trk -in input.chart -out output.trk [-fix-overlapping-sustains]")
 		fmt.Fprintln(stderr, "  Chart only: chart-trk-converter -in input.trk -out output.chart -name NAME -artist ARTIST -charter CHARTER [options]")
 		fmt.Fprintln(stderr, "  Song folder: chart-trk-converter -in input.trk -audio song.ogg -out-dir OUTPUT -name NAME -artist ARTIST -charter CHARTER [options]")
 		fmt.Fprintln(stderr, "  Timing: add -auto-offset to test the TRK-derived candidate offset; -offset overrides it and cannot be combined.")
@@ -44,6 +48,23 @@ func run(args []string, stdout, stderr io.Writer) int {
 	}
 	if err := flags.Parse(args); err != nil {
 		if err == flag.ErrHelp { return 0 }
+		return 2
+	}
+	if *direction == "chart-to-trk" {
+		if strings.TrimSpace(*input) == "" || strings.TrimSpace(*output) == "" || *audio != "" || *outputDir != "" {
+			flags.Usage()
+			fmt.Fprintln(stderr, "\nError: chart-to-trk requires -in and -out and cannot use -audio or -out-dir.")
+			return 2
+		}
+		result, err := application.ConvertChartToTRK(application.ReverseRequest{
+			InputPath: *input, OutputPath: *output, FixOverlappingSustains: *fixSustains,
+		})
+		if err != nil { fmt.Fprintln(stderr, err); return 1 }
+		fmt.Fprintf(stdout, "Converted %s -> %s\n", *input, result.OutputPath)
+		return 0
+	}
+	if *direction != "trk-to-chart" {
+		fmt.Fprintf(stderr, "Error: unsupported conversion direction %q.\n", *direction)
 		return 2
 	}
 	if strings.TrimSpace(*input) == "" {
@@ -106,7 +127,7 @@ func run(args []string, stdout, stderr io.Writer) int {
 			Year: *year, SongLength: *songLength, DiffGuitar: *diffGuitar,
 			PreviewStartTime: *previewStart, Icon: *icon,
 		},
-		OffsetSeconds: *offset, AutoOffset: *autoOffset,
+		OffsetSeconds: *offset, AutoOffset: *autoOffset, FixOverlappingSustains: *fixSustains,
 	})
 	if err != nil { fmt.Fprintf(stderr, "%v\n", err); return 1 }
 	if packageMode {
