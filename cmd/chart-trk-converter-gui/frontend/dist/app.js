@@ -17,6 +17,7 @@ function updateMode() {
   const song = !reverse && mode() === "song";
   byId("trkSource").classList.toggle("hidden", reverse);
   byId("chartSource").classList.toggle("hidden", !reverse);
+  byId("outputModeSwitch").classList.toggle("hidden", reverse);
   byId("chartOutput").classList.toggle("hidden", reverse || song);
   byId("trkOutput").classList.toggle("hidden", !reverse);
   byId("songOutput").classList.toggle("hidden", !song);
