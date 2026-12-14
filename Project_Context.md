@@ -514,7 +514,7 @@ Difficulty policy:
 - TRK writer round-trip through the existing reader.
 - Tick/seconds conversion across tempo changes.
 - Sustain correction lane isolation and minimum gap.
-- CLI end-to-end reverse conversion and sustain correction.
+- CLI end-to-end tests for reverse conversion and sustain correction in both conversion directions.
 
 ### Remaining verification
 
