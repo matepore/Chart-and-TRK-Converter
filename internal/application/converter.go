@@ -36,6 +36,7 @@ type Request struct {
 	Metadata      Metadata `json:"metadata"`
 	OffsetSeconds float64  `json:"offsetSeconds"`
 	AutoOffset    bool     `json:"autoOffset"`
+	FixOverlappingSustains bool `json:"fixOverlappingSustains"`
 }
 
 type Result struct {
@@ -99,6 +100,9 @@ func ConvertTRKToChart(request Request) (Result, error) {
 
 	converted, err := convert.Convert(track)
 	if err != nil { return Result{}, fmt.Errorf("convert track: %w", err) }
+	if request.FixOverlappingSustains {
+		if err := convert.FixOverlappingSustains(converted, convert.OverlappingSustainGapSeconds); err != nil { return Result{}, fmt.Errorf("fix overlapping sustains: %w", err) }
+	}
 	offset := request.OffsetSeconds
 	if request.AutoOffset { offset = converted.SourceAudioOffsetSeconds }
 
