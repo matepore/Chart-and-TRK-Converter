@@ -18,7 +18,7 @@ func run(args []string, stdout, stderr io.Writer) int {
 	flags.SetOutput(stderr)
 	direction := flags.String("direction", "trk-to-chart", "conversion direction: trk-to-chart or chart-to-trk")
 	input := flags.String("in", "", "input file (.trk or .chart, depending on direction)")
-	output := flags.String("out", "", "output Clone Hero .chart file (chart-only mode)")
+	output := flags.String("out", "", "output file (.chart or .trk, depending on direction)")
 	audio := flags.String("audio", "", "source song audio file (enables complete song-folder export)")
 	outputDir := flags.String("out-dir", "", "parent directory for the exported Artist - Song folder")
 	name := flags.String("name", "", "song name (required)")
@@ -51,6 +51,12 @@ func run(args []string, stdout, stderr io.Writer) int {
 		return 2
 	}
 	if *direction == "chart-to-trk" {
+		offsetExplicit := false
+		flags.Visit(func(f *flag.Flag) { if f.Name == "offset" { offsetExplicit = true } })
+		if *autoOffset || offsetExplicit {
+			fmt.Fprintln(stderr, "Error: -offset and -auto-offset apply only to TRK-to-chart conversion.")
+			return 2
+		}
 		if strings.TrimSpace(*input) == "" || strings.TrimSpace(*output) == "" || *audio != "" || *outputDir != "" {
 			flags.Usage()
 			fmt.Fprintln(stderr, "\nError: chart-to-trk requires -in and -out and cannot use -audio or -out-dir.")
