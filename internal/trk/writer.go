@@ -18,6 +18,8 @@ import (
 var (
 	ErrNilChartForWrite = errors.New("chart is nil")
 	ErrNilTRKWriter = errors.New("TRK output writer is nil")
+	ErrDuplicateTRKNote = errors.New("multiple notes occupy the same lane at the same tick")
+	maxWritableGridCells = 1_000_000
 )
 
 // Write serializes a neutral chart as a Chiptune Champion version-601 TRK file.
@@ -51,6 +53,11 @@ func Write(w io.Writer, source *chart.Chart) error {
 	} {
 		notes := append([]chart.Note(nil), source.Difficulties[pair.difficulty]...)
 		sortNotes(notes)
+		for i := 1; i < len(notes); i++ {
+			if notes[i].Tick == notes[i-1].Tick && notes[i].Lane == notes[i-1].Lane {
+				return fmt.Errorf("%w in %s at tick %d, lane %d", ErrDuplicateTRKNote, pair.difficulty, notes[i].Tick, notes[i].Lane)
+			}
+		}
 		values := make([]float64, 0, (len(notes)+1)*4)
 		values = append(values, -1,-1,-1,-1)
 		for i, note := range notes {
@@ -81,7 +88,7 @@ func sortNotes(notes []chart.Note) {
 }
 
 func encodeGrid(width, height int, values []float64) (string, error) {
-	if width <= 0 || height <= 0 || len(values) != width*height { return "", fmt.Errorf("invalid TRK grid dimensions") }
+	if width <= 0 || height <= 0 || width > maxWritableGridCells/height || len(values) != width*height { return "", fmt.Errorf("invalid or oversized TRK grid dimensions") }
 	buf := make([]byte, 12+len(values)*12)
 	binary.LittleEndian.PutUint32(buf[0:4], SupportedVersion)
 	binary.LittleEndian.PutUint32(buf[4:8], uint32(width))
