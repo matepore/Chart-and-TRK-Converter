@@ -35,7 +35,7 @@
       <h2>Output</h2>
       <div class="mode-switch">
         <label><input type="radio" name="mode" value="chart" checked> Chart file only</label>
-        <label><input type="radio" name="mode" value="song"> Complete song folder</label>
+        <label id="songModeLabel"><input type="radio" name="mode" value="song"> Complete song folder</label>
       </div>
       <div id="chartOutput">
         <label for="outputPath">Output .chart file <span class="required">*</span></label>
@@ -53,7 +53,7 @@
         <p class="hint">A folder named "Artist - Song Name (Charter)" will contain notes.chart, song.ini and a copy of the original audio.</p>
       </div>
     </section>
-    <section class="panel">
+    <section class="panel" id="songInfo">
       <h2>Song information</h2>
       <div class="grid">
         <div><label for="name">Song name <span class="required">*</span></label><input id="name" type="text" placeholder="Song name"></div>
@@ -76,8 +76,8 @@
     <section class="panel">
       <h2>Timing</h2>
       <div class="timing-row">
-        <label class="check"><input id="autoOffset" type="checkbox"> Use experimental automatic offset</label>
-        <div class="offset-field"><label for="offset">Manual offset (seconds)</label><input id="offset" type="number" step="any" value="0"></div>
+        <label class="check" id="autoOffsetRow"><input id="autoOffset" type="checkbox"> Use experimental automatic offset</label>
+        <div class="offset-field" id="manualOffsetField"><label for="offset">Manual offset (seconds)</label><input id="offset" type="number" step="any" value="0"></div>
       </div>
       <p class="hint" id="offsetHint">Automatic offset uses the first stored TRK BPM marker. It is experimental; the default offset is zero.</p>
       <label class="check"><input id="fixSustains" type="checkbox"> Fix Overlapping Sustains (leave an 80 ms gap before the next note in the same lane)</label>
