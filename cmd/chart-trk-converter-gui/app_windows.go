@@ -14,6 +14,21 @@ type App struct { ctx context.Context }
 func NewApp() *App { return &App{} }
 func (a *App) startup(ctx context.Context) { a.ctx = ctx }
 
+func (a *App) SelectChartFile() (string, error) {
+	return runtime.OpenFileDialog(a.ctx, runtime.OpenDialogOptions{
+		Title: "Select a Clone Hero chart",
+		Filters: []runtime.FileFilter{{DisplayName: "Clone Hero chart (*.chart)", Pattern: "*.chart"}},
+	})
+}
+
+func (a *App) SelectTRKOutput() (string, error) {
+	return runtime.SaveFileDialog(a.ctx, runtime.SaveDialogOptions{
+		Title: "Save Chiptune Champion track",
+		DefaultFilename: "track.trk",
+		Filters: []runtime.FileFilter{{DisplayName: "TRK files (*.trk)", Pattern: "*.trk"}},
+	})
+}
+
 func (a *App) SelectTRKFile() (string, error) {
 	return runtime.OpenFileDialog(a.ctx, runtime.OpenDialogOptions{
 		Title: "Select a Chiptune Champion track",
@@ -45,4 +60,8 @@ func (a *App) SelectOutputDirectory() (string, error) {
 
 func (a *App) Convert(request application.Request) (application.Result, error) {
 	return application.ConvertTRKToChart(request)
+}
+
+func (a *App) ConvertReverse(request application.ReverseRequest) (application.Result, error) {
+	return application.ConvertChartToTRK(request)
 }
