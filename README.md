@@ -78,7 +78,7 @@ chart-trk-converter.exe -in "song.trk" -out "notes.chart" -name "Song Name" -art
 chart-trk-converter.exe -direction chart-to-trk -in "notes.chart" -out "song.trk"
 ```
 
-The reverse converter reads five-lane guitar Single sections and the SyncTrack tempo map. It converts chart ticks to elapsed seconds across tempo changes and writes a version-601 TRK file. The Clone Hero `[Song] Offset` is not applied to note or BPM timestamps because its mapping to Chiptune Champion's editor offset has not been validated. The reverse direction does not create an audio file or song package.
+The reverse converter reads guitar Single sections and the SyncTrack tempo map. It converts chart ticks to elapsed seconds across tempo changes and writes a version-601 TRK file. Clone Hero open notes are mapped to the green fret; forced-strum and tap modifier markers are ignored because imported notes use Auto strum. The Clone Hero `[Song] Offset` is not applied to note or BPM timestamps because its mapping to Chiptune Champion's editor offset has not been validated. The reverse direction does not create an audio file or song package.
 
 ## Optional sustain correction
 
