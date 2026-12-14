@@ -522,3 +522,10 @@ Difficulty policy:
 - Review any failures and fix before opening/merging a PR.
 - Manually test both directions in the Windows GUI using non-copyrighted/synthetic charts and a few user-selected real files.
 - Confirm whether the user wants Clone Hero [Song] Offset mapped in a future iteration; current reverse behavior deliberately does not guess.
+
+
+## 24. Clone Hero open-note and modifier mapping — 2026-12-14
+
+The user confirmed that Clone Hero open notes should map to green notes, matching the convention used by early Guitar Hero games. In `internal/chartreader`, lane 7 is therefore converted to TRK lane 0. Clone Hero lanes 5 (forced-strum marker) and 6 (tap modifier) are ignored because all imported notes use Auto strum (0). The reader validates their tick and sustain fields before ignoring them. Tests cover open-note mapping and modifier filtering; `docs/CHART_READER.md` and README document the behavior.
+
+The reverse-conversion PR remains open and unmerged. Re-run CI after this parser and documentation update, then test the user's real chart again on Windows.
