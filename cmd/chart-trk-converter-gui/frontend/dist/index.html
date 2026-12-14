@@ -14,9 +14,22 @@
       <div><h1>Chart &amp; TRK Converter</h1><p>Convert Chiptune Champion tracks for Clone Hero</p></div>
     </header>
     <section class="panel">
+      <h2>Conversion direction</h2>
+      <div class="mode-switch">
+        <label><input type="radio" name="direction" value="trk-to-chart" checked> TRK to Clone Hero</label>
+        <label><input type="radio" name="direction" value="chart-to-trk"> Clone Hero to TRK</label>
+      </div>
+    </section>
+    <section class="panel">
       <h2>Source</h2>
-      <label for="trkPath">Chiptune Champion track (.trk) <span class="required">*</span></label>
-      <div class="file-row"><input id="trkPath" type="text" readonly placeholder="Choose a .trk file"><button class="secondary" id="browseTRK" type="button">Browse</button></div>
+      <div id="trkSource">
+        <label for="trkPath">Chiptune Champion track (.trk) <span class="required">*</span></label>
+        <div class="file-row"><input id="trkPath" type="text" readonly placeholder="Choose a .trk file"><button class="secondary" id="browseTRK" type="button">Browse</button></div>
+      </div>
+      <div id="chartSource" class="hidden">
+        <label for="chartPath">Clone Hero chart (.chart) <span class="required">*</span></label>
+        <div class="file-row"><input id="chartPath" type="text" readonly placeholder="Choose a .chart file"><button class="secondary" id="browseChart" type="button">Browse</button></div>
+      </div>
     </section>
     <section class="panel">
       <h2>Output</h2>
@@ -27,6 +40,10 @@
       <div id="chartOutput">
         <label for="outputPath">Output .chart file <span class="required">*</span></label>
         <div class="file-row"><input id="outputPath" type="text" readonly placeholder="Choose where to save notes.chart"><button class="secondary" id="browseOutput" type="button">Browse</button></div>
+      </div>
+      <div id="trkOutput" class="hidden">
+        <label for="trkOutputPath">Output .trk file <span class="required">*</span></label>
+        <div class="file-row"><input id="trkOutputPath" type="text" readonly placeholder="Choose where to save track.trk"><button class="secondary" id="browseTRKOutput" type="button">Browse</button></div>
       </div>
       <div id="songOutput" class="hidden">
         <label for="audioPath">Song audio file <span class="required">*</span></label>
@@ -62,7 +79,8 @@
         <label class="check"><input id="autoOffset" type="checkbox"> Use experimental automatic offset</label>
         <div class="offset-field"><label for="offset">Manual offset (seconds)</label><input id="offset" type="number" step="any" value="0"></div>
       </div>
-      <p class="hint">Automatic offset uses the first stored TRK BPM marker. It is experimental; the default offset is zero.</p>
+      <p class="hint" id="offsetHint">Automatic offset uses the first stored TRK BPM marker. It is experimental; the default offset is zero.</p>
+      <label class="check"><input id="fixSustains" type="checkbox"> Fix Overlapping Sustains (leave an 80 ms gap before the next note in the same lane)</label>
     </section>
     <footer class="actions"><div id="status" class="status" role="status">Ready.</div><button id="convert" class="primary" type="button">Convert</button></footer>
   </main>
