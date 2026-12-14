@@ -6,10 +6,10 @@ The reader converts text-based Clone Hero guitar charts into the format-neutral 
 
 - `[Song]`: `Resolution` and optional `Offset`.
 - `[SyncTrack]`: BPM events (`tick = B bpmTimes1000`). Time-signature events are ignored.
-- `[EasySingle]`, `[MediumSingle]`, `[ExpertSingle]`, and `[HardSingle]`: five-lane guitar notes (`tick = N lane sustainTicks`).
+- `[EasySingle]`, `[MediumSingle]`, `[ExpertSingle]`, and `[HardSingle]`: guitar note events (`tick = N lane sustainTicks`), including open notes and modifier markers.
 - Other sections, including events and non-guitar instruments, are ignored.
 
-The chart must contain a positive resolution and a BPM event at tick zero. BPM events are sorted by tick and duplicate BPM ticks are rejected. Note events must use lanes 0–4 and non-negative ticks and sustain lengths. Identical duplicate note events are removed.
+The chart must contain a positive resolution and a BPM event at tick zero. BPM events are sorted by tick and duplicate BPM ticks are rejected. Note events must use supported Clone Hero lanes 0–7 and non-negative ticks and sustain lengths. Lanes 5 (forced strum) and 6 (tap modifier) are ignored because all imported TRK notes use Auto strum. Lane 7 (open note) is mapped to TRK lane 0 (green fret), following the early Guitar Hero convention. Identical duplicate note events are removed.
 
 ## Difficulty policy
 
