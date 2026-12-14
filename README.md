@@ -15,7 +15,7 @@ The user has tested four songs: three converted successfully without reported ti
 
 The CLI includes an experimental `-auto-offset` option, which uses the first stored BPM marker timestamp as a candidate `[Song] Offset`. It remains opt-in and is not recommended as a default until validated in Clone Hero.
 
-The Windows GUI is included in this development branch. It uses Wails v2, shares the same Go conversion pipeline as the CLI, and has an entirely English interface.
+The Windows GUI is part of the application suite. It uses Wails v2, shares the same Go conversion pipeline as the CLI, and has an entirely English interface.
 
 ## Export a complete Clone Hero song folder
 
@@ -133,11 +133,11 @@ Build a standalone Windows x64 executable:
 GOOS=windows GOARCH=amd64 go build -trimpath -ldflags="-s -w" -o chart-trk-converter.exe ./cmd/chart-trk-converter
 ```
 
-GitHub Actions tests and analyzes the project on Ubuntu and Windows. The Windows job uploads the CLI and GUI executables as two separate artifacts. A tagged release publishes two separate ZIP downloads, one containing only the CLI executable and one containing only the GUI executable, with SHA-256 checksums.
+GitHub Actions tests and analyzes the project on Ubuntu and Windows. The Windows job uploads the CLI and GUI executables as two separate artifacts. The latest verified CI run is [run #96](https://github.com/matepore/Chart-and-TRK-Converter/actions/runs/49174307917), which passed on Ubuntu and Windows for commit `d6ad4ce4916ef9c32ad11025baf93b14dc09561b`. A tagged release publishes two separate ZIP downloads, one containing only the CLI executable and one containing only the GUI executable, with SHA-256 checksums.
 
 ## Downloading a release
 
-When a version is ready for distribution, a Git tag beginning with `v` (for example, `v0.1.0`) triggers the release workflow. It runs the tests, builds the CLI and GUI executables, packages them separately as `Chart-and-TRK-Converter-CLI-windows-x64.zip` and `Chart-and-TRK-Converter-GUI-windows-x64.zip`, calculates `SHA256SUMS.txt`, and publishes the two ZIP downloads and checksums in a GitHub Release. No release has been published by this workflow yet.
+A Git tag beginning with `v` (for example, `v1.0.0`) triggers the release workflow. It runs the tests, builds the CLI and GUI executables, packages them separately as `Chart-and-TRK-Converter-CLI-windows-x64.zip` and `Chart-and-TRK-Converter-GUI-windows-x64.zip`, calculates `SHA256SUMS.txt`, and publishes the two ZIP downloads and checksums in a GitHub Release. No GitHub Release has been published by this workflow yet. The CI build has verified both Windows executables and their separate workflow artifacts; the tagged ZIP packaging and publication path still need a first release run.
 
 ## Documentation
 
