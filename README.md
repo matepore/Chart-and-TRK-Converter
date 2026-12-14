@@ -22,10 +22,10 @@ The Windows GUI is part of the application suite. It uses Wails v2, shares the s
 Steam Workshop downloads for Chiptune Champion are usually stored in:
 
 ```text
-C:\\Program Files (x86)\\Steam\\steamapps\\workshop\\content\\372690
+C:\Program Files (x86)\Steam\steamapps\workshop\content\372690
 ```
 
-Each subscribed Workshop item is stored in its own subfolder, named with that item's numeric Workshop ID. Open the relevant subfolder to find the files belonging to that item, including its `.trk` file when provided. If Steam is installed in a different library location, look for the same `steamapps\\workshop\\content\\372690` path inside that Steam library instead.
+Each subscribed Workshop item is stored in its own subfolder, named with that item's numeric Workshop ID. Open the relevant subfolder to find the files belonging to that item, including its `.trk` file when provided. If Steam is installed in a different library location, look for the same `steamapps\workshop\content\372690` path inside that Steam library instead.
 
 ## Export a complete Clone Hero song folder
 
