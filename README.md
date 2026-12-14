@@ -1,10 +1,12 @@
 # Chart and TRK Converter
 
-A Windows x64 application suite for converting Chiptune Champion version 601 `.trk` files into Clone Hero songs, with both a command-line interface and a graphical desktop application.
+A Windows x64 application suite for converting between Chiptune Champion version 601 `.trk` files and Clone Hero `.chart` files, with both a command-line interface and a graphical desktop application.
 
 ## Current capabilities
 
-- Convert a TRK file into a Clone Hero `.chart`.
+- Convert a Chiptune Champion `.trk` file into a Clone Hero `.chart`.
+- Convert a Clone Hero `.chart` file into a Chiptune Champion version-601 `.trk` file.
+- Optionally fix overlapping sustains in either direction, leaving at least 80 ms before the next note in the same lane.
 - Export a complete song folder containing `notes.chart`, `song.ini`, and the selected audio copied byte-for-byte as `song.<original extension>`.
 - Name the output folder `Artist - Song Name (Charter)`, with the charter credit in parentheses at the end.
 - Require song name, artist, and charter.
@@ -69,6 +71,18 @@ Optional fields are omitted when not supplied. Numeric fields (`song-length`, `d
 ```powershell
 chart-trk-converter.exe -in "song.trk" -out "notes.chart" -name "Song Name" -artist "Artist" -charter "Charter"
 ```
+
+## Convert a .chart file to .trk
+
+```powershell
+chart-trk-converter.exe -direction chart-to-trk -in "notes.chart" -out "song.trk"
+```
+
+The reverse converter reads five-lane guitar Single sections and the SyncTrack tempo map. It converts chart ticks to elapsed seconds across tempo changes and writes a version-601 TRK file. The Clone Hero `[Song] Offset` is not applied to note or BPM timestamps because its mapping to Chiptune Champion's editor offset has not been validated. The reverse direction does not create an audio file or song package.
+
+## Optional sustain correction
+
+Both conversion directions support `-fix-overlapping-sustains`. It shortens a sustain when necessary so that it ends at least 80 ms before the next note in the same lane and difficulty. Notes in other lanes are unaffected. The option is disabled by default; without it, sustain durations are preserved.
 
 ## Timing options
 
@@ -154,6 +168,7 @@ A Git tag beginning with `v` (for example, `v1.0.0`) triggers the release workfl
 - [Project context and handoff notes](Project_Context.md)
 - [TRK format research](docs/TRK_FORMAT.md)
 - [Intermediate chart model and conversion](docs/INTERMEDIATE_MODEL.md)
+- [Clone Hero chart reader](docs/CHART_READER.md)
 - [Clone Hero chart writer](docs/CHART_WRITER.md)
 
 ## Disclaimer
