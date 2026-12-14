@@ -41,7 +41,7 @@ func FixOverlappingSustains(source *chart.Chart, gapSeconds float64) error {
 			endTick := notes[i].Tick + notes[i].SustainTicks
 			endSeconds, e1 := tempoMap.SecondsAtTick(endTick)
 			nextSeconds, e2 := tempoMap.SecondsAtTick(notes[next].Tick)
-			if e1 != nil || e2 != nil { return fmt.Errorf("correct %s sustain at tick %d: %w", difficulty, notes[i].Tick, firstError(e1,e2)) }
+			if e1 != nil || e2 != nil { return fmt.Errorf("correct %s sustain at tick %d: %w", difficulty, notes[i].Tick, firstSustainError(e1,e2)) }
 			targetEnd := nextSeconds-gapSeconds
 			if endSeconds <= targetEnd { continue }
 			if targetEnd <= 0 { notes[i].SustainTicks = 0; continue }
@@ -57,4 +57,10 @@ func FixOverlappingSustains(source *chart.Chart, gapSeconds float64) error {
 		source.Difficulties[difficulty] = notes
 	}
 	return nil
+}
+
+
+func firstSustainError(first, second error) error {
+	if first != nil { return first }
+	return second
 }
