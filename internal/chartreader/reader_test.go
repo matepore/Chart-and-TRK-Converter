@@ -138,3 +138,41 @@ Resolution = 192
 `
 	if _, err := Parse(strings.NewReader(input)); err != ErrMissingTempo { t.Fatalf("got %v, want ErrMissingTempo", err) }
 }
+
+func TestParseMapsOpenNotesToGreenAndIgnoresStrumModifiers(t *testing.T) {
+	input := `[Song]
+{
+Resolution = 192
+}
+[SyncTrack]
+{
+0 = B 120000
+}
+[ExpertSingle]
+{
+192 = N 5 0
+192 = N 6 0
+384 = N 7 48
+576 = N 2 0
+}
+`
+	got, err := Parse(strings.NewReader(input))
+	if err != nil {
+		t.Fatal(err)
+	}
+	notes := got.Difficulties[chart.Expert]
+	if len(notes) != 2 {
+		t.Fatalf("Expert notes = %#v, want open note and regular note only", notes)
+	}
+	if notes[0].Tick != 384 || notes[0].Lane != 0 || notes[0].SustainTicks != 48 {
+		t.Fatalf("open note was not mapped to green lane: %#v", notes[0])
+	}
+	if notes[1].Tick != 576 || notes[1].Lane != 2 {
+		t.Fatalf("regular note changed unexpectedly: %#v", notes[1])
+	}
+	for _, note := range notes {
+		if note.SourceStrumMode != 0 {
+			t.Errorf("strum = %d, want Auto (0)", note.SourceStrumMode)
+		}
+	}
+}
