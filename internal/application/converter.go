@@ -43,9 +43,9 @@ type Result struct {
 	OutputPath string `json:"outputPath"`
 }
 
-// ConvertTRKToChart coordinates the source reader, neutral chart model, and
-// Clone Hero exporters. Future conversion directions should add separate
-// source/destination paths around the same intermediate model.
+// ConvertTRKToChart coordinates the forward TRK reader, neutral chart model,
+// and Clone Hero exporters. Reverse conversion is implemented separately in
+// ConvertChartToTRK while sharing the same intermediate model.
 func ConvertTRKToChart(request Request) (Result, error) {
 	if strings.TrimSpace(request.InputPath) == "" {
 		return Result{}, fmt.Errorf("input TRK path is required")
