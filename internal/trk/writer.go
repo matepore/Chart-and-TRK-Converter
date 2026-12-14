@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"math"
+	"sort"
 	"strconv"
 	"strings"
 
@@ -25,13 +26,15 @@ func Write(w io.Writer, source *chart.Chart) error {
 	if w == nil { return ErrNilTRKWriter }
 	if source == nil { return ErrNilChartForWrite }
 	if source.Resolution <= 0 || len(source.Tempos) == 0 { return fmt.Errorf("chart requires a positive resolution and tempo events") }
-	tempos := make([]timing.TickTempoEvent, len(source.Tempos))
-	for i, event := range source.Tempos { tempos[i] = timing.TickTempoEvent{Tick:event.Tick, BPM:event.BPM} }
+	sourceTempos := append([]chart.TempoChange(nil), source.Tempos...)
+	sort.SliceStable(sourceTempos, func(i, j int) bool { return sourceTempos[i].Tick < sourceTempos[j].Tick })
+	tempos := make([]timing.TickTempoEvent, len(sourceTempos))
+	for i, event := range sourceTempos { tempos[i] = timing.TickTempoEvent{Tick:event.Tick, BPM:event.BPM} }
 	tempoMap, err := timing.NewTickTempoMap(tempos, source.Resolution)
 	if err != nil { return fmt.Errorf("build chart tempo map: %w", err) }
 
-	bpmTimes, bpms := make([]float64, len(source.Tempos)), make([]float64, len(source.Tempos))
-	for i, event := range source.Tempos {
+	bpmTimes, bpms := make([]float64, len(sourceTempos)), make([]float64, len(sourceTempos))
+	for i, event := range sourceTempos {
 		bpmTimes[i], err = tempoMap.SecondsAtTick(event.Tick)
 		if err != nil { return fmt.Errorf("convert BPM event %d: %w", i+1, err) }
 		bpms[i] = event.BPM
@@ -79,8 +82,6 @@ func sortNotes(notes []chart.Note) {
 
 func encodeGrid(width, height int, values []float64) (string, error) {
 	if width <= 0 || height <= 0 || len(values) != width*height { return "", fmt.Errorf("invalid TRK grid dimensions") }
-	var data strings.Builder
-	_ = data
 	buf := make([]byte, 12+len(values)*12)
 	binary.LittleEndian.PutUint32(buf[0:4], SupportedVersion)
 	binary.LittleEndian.PutUint32(buf[4:8], uint32(width))
