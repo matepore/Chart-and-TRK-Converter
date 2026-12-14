@@ -11,12 +11,24 @@ const callBackend = async (method, ...args) => {
   return fn(...args);
 };
 function mode() { return document.querySelector('input[name="mode"]:checked').value; }
+function direction() { return document.querySelector('input[name="direction"]:checked').value; }
 function updateMode() {
-  const song = mode() === "song";
-  byId("chartOutput").classList.toggle("hidden", song);
+  const reverse = direction() === "chart-to-trk";
+  const song = !reverse && mode() === "song";
+  byId("trkSource").classList.toggle("hidden", reverse);
+  byId("chartSource").classList.toggle("hidden", !reverse);
+  byId("chartOutput").classList.toggle("hidden", reverse || song);
+  byId("trkOutput").classList.toggle("hidden", !reverse);
   byId("songOutput").classList.toggle("hidden", !song);
+  byId("songModeLabel").classList.toggle("hidden", reverse);
+  byId("songInfo").classList.toggle("hidden", reverse);
+  byId("autoOffsetRow").classList.toggle("hidden", reverse);
+  byId("manualOffsetField").classList.toggle("hidden", reverse);
+  byId("offsetHint").classList.toggle("hidden", reverse);
+  byId("autoOffset").disabled = reverse;
+  byId("offset").disabled = reverse || byId("autoOffset").checked;
 }
-document.querySelectorAll('input[name="mode"]').forEach((item) => item.addEventListener("change", updateMode));
+document.querySelectorAll('input[name="mode"], input[name="direction"]').forEach((item) => item.addEventListener("change", updateMode));
 async function browse(method, target) {
   try {
     const selected = await callBackend(method);
@@ -24,12 +36,32 @@ async function browse(method, target) {
   } catch (error) { setStatus(error.message || String(error), "error"); }
 }
 byId("browseTRK").addEventListener("click", () => browse("SelectTRKFile", "trkPath"));
+byId("browseChart").addEventListener("click", () => browse("SelectChartFile", "chartPath"));
+byId("browseTRKOutput").addEventListener("click", () => browse("SelectTRKOutput", "trkOutputPath"));
 byId("browseAudio").addEventListener("click", () => browse("SelectAudioFile", "audioPath"));
 byId("browseOutput").addEventListener("click", () => browse("SelectChartOutput", "outputPath"));
 byId("browseDir").addEventListener("click", () => browse("SelectOutputDirectory", "outputDir"));
 byId("autoOffset").addEventListener("change", (event) => { byId("offset").disabled = event.target.checked; });
 byId("convert").addEventListener("click", async () => {
   const button = byId("convert");
+  const reverse = direction() === "chart-to-trk";
+  if (reverse) {
+    if (!value("chartPath") || !value("trkOutputPath")) {
+      setStatus("Select a .chart file and choose an output .trk file.", "error"); return;
+    }
+    button.disabled = true;
+    setStatus("Converting...");
+    try {
+      const result = await callBackend("ConvertReverse", {
+        inputPath: value("chartPath"),
+        outputPath: value("trkOutputPath"),
+        fixOverlappingSustains: byId("fixSustains").checked
+      });
+      setStatus("Conversion completed: " + result.outputPath, "success");
+    } catch (error) { setStatus(error.message || String(error), "error"); }
+    finally { button.disabled = false; }
+    return;
+  }
   if (!value("trkPath") || !value("name") || !value("artist") || !value("charter")) {
     setStatus("Select a TRK file and complete the required song information.", "error"); return;
   }
@@ -51,7 +83,8 @@ byId("convert").addEventListener("click", async () => {
       previewStartTime: value("previewStart"), icon: value("icon")
     },
     offsetSeconds: offset,
-    autoOffset: byId("autoOffset").checked
+    autoOffset: byId("autoOffset").checked,
+    fixOverlappingSustains: byId("fixSustains").checked
   };
   button.disabled = true;
   setStatus("Converting...");
