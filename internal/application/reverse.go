@@ -1,6 +1,7 @@
 package application
 
 import (
+	"bytes"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -44,11 +45,10 @@ func ConvertChartToTRK(request ReverseRequest) (Result, error) {
 			return Result{}, fmt.Errorf("fix overlapping sustains: %w", err)
 		}
 	}
-	output, err := os.Create(outputPath)
-	if err != nil { return Result{}, fmt.Errorf("create TRK output %q: %w", request.OutputPath, err) }
-	writeErr := trk.Write(output, converted)
-	closeOutputErr := output.Close()
-	if writeErr != nil { _ = os.Remove(outputPath); return Result{}, fmt.Errorf("write TRK output: %w", writeErr) }
-	if closeOutputErr != nil { _ = os.Remove(outputPath); return Result{}, fmt.Errorf("close TRK output: %w", closeOutputErr) }
+	var output bytes.Buffer
+	if err := trk.Write(&output, converted); err != nil { return Result{}, fmt.Errorf("prepare TRK output: %w", err) }
+	if err := os.WriteFile(outputPath, output.Bytes(), 0644); err != nil {
+		return Result{}, fmt.Errorf("write TRK output %q: %w", request.OutputPath, err)
+	}
 	return Result{OutputPath: outputPath}, nil
 }
