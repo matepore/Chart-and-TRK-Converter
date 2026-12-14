@@ -2,6 +2,7 @@ package convert
 
 import (
 	"fmt"
+	"math"
 	"sort"
 
 	"github.com/matepore/Chart-and-TRK-Converter/internal/chart"
@@ -14,7 +15,7 @@ const OverlappingSustainGapSeconds = 0.080
 // before the next note in the same lane. Notes and tempo events are not moved.
 func FixOverlappingSustains(source *chart.Chart, gapSeconds float64) error {
 	if source == nil { return fmt.Errorf("chart is nil") }
-	if gapSeconds < 0 { return fmt.Errorf("sustain gap cannot be negative") }
+	if math.IsNaN(gapSeconds) || math.IsInf(gapSeconds, 0) || gapSeconds < 0 { return fmt.Errorf("sustain gap must be finite and non-negative") }
 	events := make([]timing.TickTempoEvent, len(source.Tempos))
 	for i, tempo := range source.Tempos { events[i] = timing.TickTempoEvent{Tick:tempo.Tick, BPM:tempo.BPM} }
 	tempoMap, err := timing.NewTickTempoMap(events, source.Resolution)
