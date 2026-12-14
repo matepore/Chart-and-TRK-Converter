@@ -77,7 +77,8 @@ func Parse(r io.Reader) (*chart.Chart, error) {
 		case sectionEasy, sectionMedium, sectionHard, sectionExpert:
 			tick, err := parseTick(key); if err != nil { return nil, fmt.Errorf("line %d: %w: %v", lineNumber, ErrInvalidEvent, err) }
 			fields := strings.Fields(value)
-			if len(fields) != 3 || !strings.EqualFold(fields[0], "N") { continue }
+			if len(fields) == 0 || !strings.EqualFold(fields[0], "N") { continue }
+			if len(fields) != 3 { return nil, fmt.Errorf("line %d: malformed note event %q", lineNumber, value) }
 			lane, e1 := strconv.Atoi(fields[1]); sustain, e2 := strconv.ParseInt(fields[2], 10, 64)
 			if e1 != nil || e2 != nil || tick < 0 || lane < 0 || lane > 4 || sustain < 0 || tick > math.MaxInt64-sustain {
 				return nil, fmt.Errorf("line %d: invalid note event %q", lineNumber, value)
