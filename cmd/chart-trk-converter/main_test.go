@@ -264,3 +264,26 @@ func TestRunChartToTRKCanFixOverlappingSustains(t *testing.T) {
 	gap := notes[1].Time - (notes[0].Time + notes[0].Sustain)
 	if gap < .080-1e-9 { t.Fatalf("gap = %.9f seconds, want at least 0.08", gap) }
 }
+
+
+func TestRunTRKToChartCanFixOverlappingSustains(t *testing.T) {
+	dir := t.TempDir()
+	input := filepath.Join(dir, "source.trk")
+	output := filepath.Join(dir, "result.chart")
+	bpm := testGrid(2, 1, []float64{0, 120})
+	notes := testGrid(3, 4, []float64{
+		-1, -1, -1, -1,
+		0, 1, 1, 0,
+		0.5, 1, 0, 0,
+	})
+	raw := fmt.Sprintf("[Track]\nbpm=\"%s\"\nexpert=\"%s\"\n", bpm, notes)
+	if err := os.WriteFile(input, []byte(raw), 0600); err != nil { t.Fatal(err) }
+	var stdout, stderr bytes.Buffer
+	args := []string{"-in", input, "-out", output, "-name", "Song", "-artist", "Artist", "-charter", "Charter", "-fix-overlapping-sustains"}
+	if code := run(args, &stdout, &stderr); code != 0 { t.Fatalf("exit code = %d, stderr = %s", code, stderr.String()) }
+	data, err := os.ReadFile(output)
+	if err != nil { t.Fatal(err) }
+	if !strings.Contains(string(data), "0 = N 1 161") {
+		t.Fatalf("forward conversion did not shorten the sustain to leave an 80 ms gap:\n%s", data)
+	}
+}
