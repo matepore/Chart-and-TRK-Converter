@@ -80,6 +80,14 @@ chart-trk-converter.exe -direction chart-to-trk -in "notes.chart" -out "song.trk
 
 The reverse converter reads guitar Single sections and the SyncTrack tempo map. It converts chart ticks to elapsed seconds across tempo changes and writes a version-601 TRK file. Clone Hero open notes are mapped to the green fret; forced-strum and tap modifier markers are ignored because imported notes use Auto strum. The Clone Hero `[Song] Offset` is not applied to note or BPM timestamps because its mapping to Chiptune Champion's editor offset has not been validated. The reverse direction does not create an audio file or song package.
 
+In the Windows GUI, reverse conversions are saved automatically to the current user's Chiptune Champion custom-track folder:
+
+```text
+%LOCALAPPDATA%\\ChiptuneChampion\\custom_tracks
+```
+
+On a typical Windows installation, this resolves to `C:\\Users\\<WindowsUser>\\AppData\\Local\\ChiptuneChampion\\custom_tracks`. Enter only the track filename in the GUI; the application replaces spaces with underscores, adds the `.trk` extension when omitted, and creates the destination directory if needed. Existing files are never overwritten. The CLI continues to use the explicit `-out` path.
+
 ## Optional sustain correction
 
 Both conversion directions support `-fix-overlapping-sustains`. It shortens a sustain when necessary so that it ends at least 80 ms before the next note in the same lane and difficulty. Notes in other lanes are unaffected. The option is disabled by default; without it, sustain durations are preserved.
