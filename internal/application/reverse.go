@@ -20,6 +20,10 @@ type ReverseRequest struct {
 
 // ConvertChartToTRK converts a Clone Hero .chart file into a Chiptune Champion .trk file.
 func ConvertChartToTRK(request ReverseRequest) (Result, error) {
+	return convertChartToTRK(request, false)
+}
+
+func convertChartToTRK(request ReverseRequest, refuseOverwrite bool) (Result, error) {
 	if strings.TrimSpace(request.InputPath) == "" { return Result{}, fmt.Errorf("input chart path is required") }
 	if strings.TrimSpace(request.OutputPath) == "" { return Result{}, fmt.Errorf("output TRK path is required") }
 	inputPath, err := filepath.Abs(request.InputPath)
@@ -47,7 +51,22 @@ func ConvertChartToTRK(request ReverseRequest) (Result, error) {
 	}
 	var output bytes.Buffer
 	if err := trk.Write(&output, converted); err != nil { return Result{}, fmt.Errorf("prepare TRK output: %w", err) }
-	if err := os.WriteFile(outputPath, output.Bytes(), 0644); err != nil {
+	if refuseOverwrite {
+		file, createErr := os.OpenFile(outputPath, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0644)
+		if createErr != nil {
+			return Result{}, fmt.Errorf("create TRK output %q without overwriting an existing file: %w", request.OutputPath, createErr)
+		}
+		_, writeErr := file.Write(output.Bytes())
+		closeErr := file.Close()
+		if writeErr != nil {
+			_ = os.Remove(outputPath)
+			return Result{}, fmt.Errorf("write TRK output %q: %w", request.OutputPath, writeErr)
+		}
+		if closeErr != nil {
+			_ = os.Remove(outputPath)
+			return Result{}, fmt.Errorf("close TRK output %q: %w", request.OutputPath, closeErr)
+		}
+	} else if err := os.WriteFile(outputPath, output.Bytes(), 0644); err != nil {
 		return Result{}, fmt.Errorf("write TRK output %q: %w", request.OutputPath, err)
 	}
 	return Result{OutputPath: outputPath}, nil
