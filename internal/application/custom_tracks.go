@@ -18,8 +18,8 @@ func CustomTracksDirectory() (string, error) {
 	return filepath.Join(localAppData, filepath.FromSlash(customTracksRelativePath)), nil
 }
 
-// CustomTrackOutputPath normalizes a user-provided track name and resolves it inside custom_tracks.
-// Spaces are replaced with underscores and the .trk extension is added when omitted.
+// CustomTrackOutputPath normalizes a track name and resolves it as
+// <custom_tracks>/<track_name>/<track_name>.trk.
 func CustomTrackOutputPath(fileName string) (string, error) {
 	name := strings.TrimSpace(fileName)
 	if name == "" {
@@ -46,7 +46,7 @@ func CustomTrackOutputPath(fileName string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	return filepath.Join(dir, name), nil
+	return filepath.Join(dir, base, name), nil
 }
 
 func isReservedWindowsName(name string) bool {
@@ -61,14 +61,15 @@ func isReservedWindowsName(name string) bool {
 	return false
 }
 
-// ConvertChartToCustomTracks saves a converted chart directly into the current user's Chiptune Champion folder.
+// ConvertChartToCustomTracks saves a converted chart in its own named folder
+// inside the current user's Chiptune Champion custom_tracks directory.
 func ConvertChartToCustomTracks(request ReverseRequest, fileName string) (Result, error) {
 	outputPath, err := CustomTrackOutputPath(fileName)
 	if err != nil {
 		return Result{}, err
 	}
 	if err := os.MkdirAll(filepath.Dir(outputPath), 0755); err != nil {
-		return Result{}, fmt.Errorf("create Chiptune Champion custom_tracks directory %q: %w", filepath.Dir(outputPath), err)
+		return Result{}, fmt.Errorf("create Chiptune Champion custom track directory %q: %w", filepath.Dir(outputPath), err)
 	}
 	request.OutputPath = outputPath
 	return convertChartToTRK(request, true)
