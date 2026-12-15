@@ -86,7 +86,7 @@ In the Windows GUI, reverse conversions are saved automatically to the current u
 %LOCALAPPDATA%\ChiptuneChampion\custom_tracks\Track_Name\Track_Name.trk
 ```
 
-On a typical Windows installation, `%LOCALAPPDATA%\ChiptuneChampion\custom_tracks` resolves to `C:\Users\<WindowsUser>\AppData\Local\ChiptuneChampion\custom_tracks`. Enter only the track name in the GUI; the application replaces spaces with underscores, adds the `.trk` extension when omitted, creates a subfolder with that normalized name, and saves the `.trk` file inside it using the same name. Existing files are never overwritten. The CLI continues to use the explicit `-out` path.
+On a typical Windows installation, `%LOCALAPPDATA%\ChiptuneChampion\custom_tracks` resolves to `C:\Users\<WindowsUser>\AppData\Local\ChiptuneChampion\custom_tracks`. Enter only the track name in the GUI; the application replaces spaces with underscores, adds the `.trk` extension when omitted, creates a subfolder with that normalized name, and saves the `.trk` file inside it using the same name. After a successful GUI conversion, Windows Explorer opens the newly created song folder. Existing files are never overwritten. The CLI continues to use the explicit `-out` path.
 
 ## Optional sustain correction
 
