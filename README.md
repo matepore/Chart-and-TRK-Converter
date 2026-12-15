@@ -83,10 +83,10 @@ The reverse converter reads guitar Single sections and the SyncTrack tempo map. 
 In the Windows GUI, reverse conversions are saved automatically to the current user's Chiptune Champion custom-track folder:
 
 ```text
-%LOCALAPPDATA%\\ChiptuneChampion\\custom_tracks
+%LOCALAPPDATA%\ChiptuneChampion\custom_tracks
 ```
 
-On a typical Windows installation, this resolves to `C:\\Users\\<WindowsUser>\\AppData\\Local\\ChiptuneChampion\\custom_tracks`. Enter only the track filename in the GUI; the application replaces spaces with underscores, adds the `.trk` extension when omitted, and creates the destination directory if needed. Existing files are never overwritten. The CLI continues to use the explicit `-out` path.
+On a typical Windows installation, this resolves to `C:\Users\<WindowsUser>\AppData\Local\ChiptuneChampion\custom_tracks`. Enter only the track filename in the GUI; the application replaces spaces with underscores, adds the `.trk` extension when omitted, and creates the destination directory if needed. Existing files are never overwritten. The CLI continues to use the explicit `-out` path.
 
 ## Optional sustain correction
 
