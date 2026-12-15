@@ -42,8 +42,9 @@
         <div class="file-row"><input id="outputPath" type="text" readonly placeholder="Choose where to save notes.chart"><button class="secondary" id="browseOutput" type="button">Browse</button></div>
       </div>
       <div id="trkOutput" class="hidden">
-        <label for="trkOutputPath">Output .trk file <span class="required">*</span></label>
-        <div class="file-row"><input id="trkOutputPath" type="text" readonly placeholder="Choose where to save track.trk"><button class="secondary" id="browseTRKOutput" type="button">Browse</button></div>
+        <label for="trkFileName">Output track filename <span class="required">*</span></label>
+        <input id="trkFileName" type="text" placeholder="My_Custom_Track">
+        <p class="hint">Saved automatically to <code id="customTracksDirectory">the Chiptune Champion custom_tracks folder</code>. Spaces are replaced with underscores and .trk is added automatically.</p>
       </div>
       <div id="songOutput" class="hidden">
         <label for="audioPath">Song audio file <span class="required">*</span></label>
