@@ -38,7 +38,14 @@ async function browse(method, target) {
 }
 byId("browseTRK").addEventListener("click", () => browse("SelectTRKFile", "trkPath"));
 byId("browseChart").addEventListener("click", () => browse("SelectChartFile", "chartPath"));
-byId("browseTRKOutput").addEventListener("click", () => browse("SelectTRKOutput", "trkOutputPath"));
+async function loadCustomTracksDirectory() {
+  try {
+    const directory = await callBackend("CustomTracksDirectory");
+    byId("customTracksDirectory").textContent = directory;
+  } catch (error) {
+    byId("customTracksDirectory").textContent = error.message || String(error);
+  }
+}
 byId("browseAudio").addEventListener("click", () => browse("SelectAudioFile", "audioPath"));
 byId("browseOutput").addEventListener("click", () => browse("SelectChartOutput", "outputPath"));
 byId("browseDir").addEventListener("click", () => browse("SelectOutputDirectory", "outputDir"));
@@ -47,17 +54,16 @@ byId("convert").addEventListener("click", async () => {
   const button = byId("convert");
   const reverse = direction() === "chart-to-trk";
   if (reverse) {
-    if (!value("chartPath") || !value("trkOutputPath")) {
-      setStatus("Select a .chart file and choose an output .trk file.", "error"); return;
+    if (!value("chartPath") || !value("trkFileName")) {
+      setStatus("Select a .chart file and enter an output track filename.", "error"); return;
     }
     button.disabled = true;
     setStatus("Converting...");
     try {
-      const result = await callBackend("ConvertReverse", {
+      const result = await callBackend("ConvertReverseToCustomTracks", {
         inputPath: value("chartPath"),
-        outputPath: value("trkOutputPath"),
         fixOverlappingSustains: byId("fixSustains").checked
-      });
+      }, value("trkFileName"));
       setStatus("Conversion completed: " + result.outputPath, "success");
     } catch (error) { setStatus(error.message || String(error), "error"); }
     finally { button.disabled = false; }
@@ -96,3 +102,4 @@ byId("convert").addEventListener("click", async () => {
   finally { button.disabled = false; }
 });
 updateMode();
+loadCustomTracksDirectory();
