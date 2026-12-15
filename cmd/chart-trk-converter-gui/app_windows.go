@@ -21,14 +21,6 @@ func (a *App) SelectChartFile() (string, error) {
 	})
 }
 
-func (a *App) SelectTRKOutput() (string, error) {
-	return runtime.SaveFileDialog(a.ctx, runtime.SaveDialogOptions{
-		Title: "Save Chiptune Champion track",
-		DefaultFilename: "track.trk",
-		Filters: []runtime.FileFilter{{DisplayName: "TRK files (*.trk)", Pattern: "*.trk"}},
-	})
-}
-
 func (a *App) SelectTRKFile() (string, error) {
 	return runtime.OpenFileDialog(a.ctx, runtime.OpenDialogOptions{
 		Title: "Select a Chiptune Champion track",
