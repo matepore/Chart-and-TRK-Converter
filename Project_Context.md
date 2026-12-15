@@ -533,6 +533,6 @@ The reverse-conversion PR remains open and unmerged. Re-run CI after this parser
 
 ## 25. Save reverse conversions directly to Chiptune Champion custom tracks — 2026-12-15
 
-The Windows GUI saves Clone Hero-to-TRK conversions into the current user's `%LOCALAPPDATA%\\ChiptuneChampion\\custom_tracks` directory. The user enters only a filename; the application replaces spaces with underscores, appends `.trk` when missing, creates the destination directory if needed, and refuses to overwrite an existing file. The GUI displays the resolved destination folder. The CLI continues to require an explicit `-out` path.
+The Windows GUI saves Clone Hero-to-TRK conversions into the current user's `%LOCALAPPDATA%\ChiptuneChampion\custom_tracks` directory. The user enters only a filename; the application replaces spaces with underscores, appends `.trk` when missing, creates the destination directory if needed, and refuses to overwrite an existing file. The GUI displays the resolved destination folder. The CLI continues to require an explicit `-out` path.
 
 The helper resolves the path from the `LOCALAPPDATA` environment variable, not a hard-coded username. Tests cover path resolution, missing environment variable, filename normalization, invalid names, and overwrite protection.
