@@ -64,7 +64,13 @@ byId("convert").addEventListener("click", async () => {
         inputPath: value("chartPath"),
         fixOverlappingSustains: byId("fixSustains").checked
       }, value("trkFileName"));
-      setStatus("Conversion completed: " + result.outputPath, "success");
+      let message = "Conversion completed: " + result.outputPath;
+      try {
+        await callBackend("OpenCustomTrackFolder", value("trkFileName"));
+      } catch (openError) {
+        message += " (Could not open the song folder: " + (openError.message || String(openError)) + ")";
+      }
+      setStatus(message, "success");
     } catch (error) { setStatus(error.message || String(error), "error"); }
     finally { button.disabled = false; }
     return;
