@@ -63,6 +63,8 @@ func (a *App) CustomTracksDirectory() (string, error) {
 
 func (a *App) ConvertReverseToCustomTracks(request application.ReverseRequest, fileName string) (application.Result, error) {
 	return application.ConvertChartToCustomTracks(request, fileName)
+}
+
 // OpenCustomTrackFolder opens the folder containing the generated TRK file in Windows Explorer.
 func (a *App) OpenCustomTrackFolder(fileName string) error {
 	outputPath, err := application.CustomTrackOutputPath(fileName)
