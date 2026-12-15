@@ -52,7 +52,7 @@ func TestConvertChartToCustomTracksDoesNotOverwrite(t *testing.T) {
 	if err := os.MkdirAll(filepath.Dir(path), 0755); err != nil { t.Fatal(err) }
 	if err := os.WriteFile(path, []byte("keep me"), 0644); err != nil { t.Fatal(err) }
 	chartPath := filepath.Join(root, "input.chart")
-	chartData := "[Song]\\n{\\nResolution = 192\\n}\\n[SyncTrack]\\n{\\n0 = B 120000\\n}\\n[ExpertSingle]\\n{\\n192 = N 0 0\\n}\\n"
+	chartData := "[Song]\n{\nResolution = 192\n}\n[SyncTrack]\n{\n0 = B 120000\n}\n[ExpertSingle]\n{\n192 = N 0 0\n}\n"
 	if err := os.WriteFile(chartPath, []byte(chartData), 0644); err != nil { t.Fatal(err) }
 	_, err = ConvertChartToCustomTracks(ReverseRequest{InputPath: chartPath}, "Existing Track")
 	if err == nil || !strings.Contains(err.Error(), "without overwriting") {
