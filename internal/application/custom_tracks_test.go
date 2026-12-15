@@ -3,6 +3,7 @@ package application
 import (
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -50,8 +51,13 @@ func TestConvertChartToCustomTracksDoesNotOverwrite(t *testing.T) {
 	if err != nil { t.Fatal(err) }
 	if err := os.MkdirAll(filepath.Dir(path), 0755); err != nil { t.Fatal(err) }
 	if err := os.WriteFile(path, []byte("keep me"), 0644); err != nil { t.Fatal(err) }
-	_, err = ConvertChartToCustomTracks(ReverseRequest{}, "Existing Track")
-	if err == nil { t.Fatal("expected existing destination to be rejected") }
+	chartPath := filepath.Join(root, "input.chart")
+	chartData := "[Song]\\n{\\nResolution = 192\\n}\\n[SyncTrack]\\n{\\n0 = B 120000\\n}\\n[ExpertSingle]\\n{\\n192 = N 0 0\\n}\\n"
+	if err := os.WriteFile(chartPath, []byte(chartData), 0644); err != nil { t.Fatal(err) }
+	_, err = ConvertChartToCustomTracks(ReverseRequest{InputPath: chartPath}, "Existing Track")
+	if err == nil || !strings.Contains(err.Error(), "without overwriting") {
+		t.Fatalf("error = %v, want existing destination protection error", err)
+	}
 	content, readErr := os.ReadFile(path)
 	if readErr != nil { t.Fatal(readErr) }
 	if string(content) != "keep me" { t.Fatalf("existing file was modified: %q", content) }
