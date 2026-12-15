@@ -36,15 +36,16 @@ type Request struct {
 	Metadata      Metadata `json:"metadata"`
 	OffsetSeconds float64  `json:"offsetSeconds"`
 	AutoOffset    bool     `json:"autoOffset"`
+	FixOverlappingSustains bool `json:"fixOverlappingSustains"`
 }
 
 type Result struct {
 	OutputPath string `json:"outputPath"`
 }
 
-// ConvertTRKToChart coordinates the source reader, neutral chart model, and
-// Clone Hero exporters. Future conversion directions should add separate
-// source/destination paths around the same intermediate model.
+// ConvertTRKToChart coordinates the forward TRK reader, neutral chart model,
+// and Clone Hero exporters. Reverse conversion is implemented separately in
+// ConvertChartToTRK while sharing the same intermediate model.
 func ConvertTRKToChart(request Request) (Result, error) {
 	if strings.TrimSpace(request.InputPath) == "" {
 		return Result{}, fmt.Errorf("input TRK path is required")
@@ -99,6 +100,9 @@ func ConvertTRKToChart(request Request) (Result, error) {
 
 	converted, err := convert.Convert(track)
 	if err != nil { return Result{}, fmt.Errorf("convert track: %w", err) }
+	if request.FixOverlappingSustains {
+		if err := convert.FixOverlappingSustains(converted, convert.OverlappingSustainGapSeconds); err != nil { return Result{}, fmt.Errorf("fix overlapping sustains: %w", err) }
+	}
 	offset := request.OffsetSeconds
 	if request.AutoOffset { offset = converted.SourceAudioOffsetSeconds }
 

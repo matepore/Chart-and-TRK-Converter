@@ -475,3 +475,64 @@ The `feature/wails-gui` branch contains the first Windows GUI implementation and
 - CI artifacts and release downloads are intentionally separate for CLI and GUI. The release workflow is configured to publish `Chart-and-TRK-Converter-CLI-windows-x64.zip`, `Chart-and-TRK-Converter-GUI-windows-x64.zip`, and `SHA256SUMS.txt`.
 - No tagged GitHub Release has yet been published; verify ZIP contents and checksums during the first tagged release.
 - The experimental `-auto-offset` behavior remains opt-in. The Pixelated Rainbow timing concern remains a watch item and must not trigger a global timing-policy change without further evidence.
+
+
+## 23. Bidirectional conversion and optional sustain correction — 2026-12-14
+
+Development branch: `feature/chart-to-trk-conversion`, based on the current `main` head `b8660d295363986e987161f8f887ef0a19cf344f`. Work is in progress; do not describe this branch as validated or merged until its CI and manual Windows tests pass.
+
+### Reverse conversion
+
+- Added `internal/chartreader` for Clone Hero `.chart` parsing.
+- Added `internal/trk/writer.go` for Chiptune Champion serialization version 601.
+- Added `internal/timing.TickTempoMap` to map chart ticks to elapsed seconds across tempo changes.
+- Added `application.ConvertChartToTRK` as a separate service. It does not reuse the forward converter's song metadata/audio package flow.
+- Added CLI direction `-direction chart-to-trk`; default remains `trk-to-chart`.
+- Added GUI direction selection and file dialogs for .chart input and .trk output.
+
+Difficulty policy:
+- Easy -> Rookie; Medium -> Medium; Expert -> Expert.
+- Ignore Hard if any supported difficulty has notes; use Hard as Expert only if it is the sole difficulty with notes.
+- Omit empty difficulties.
+- Omit Easy/Medium if their normalized note sets equal Expert by tick, lane, and sustain, independent of source event order.
+- Imported notes use Auto strum (0).
+- Only five-lane guitar Single sections are read. Other instruments/sections are ignored.
+- Clone Hero [Song] Offset is parsed but is not applied to TRK event timestamps or mapped to the TRK pixel offset; this relationship remains unvalidated.
+
+### Optional overlapping-sustain correction
+
+- Shared helper: `internal/convert.FixOverlappingSustains`.
+- Opt-in flag in CLI and GUI: `-fix-overlapping-sustains` / `Fix Overlapping Sustains`.
+- Default disabled.
+- Leaves at least 80 ms between a sustain endpoint and the next note in the same lane and difficulty.
+- Converts the target time back through the piecewise tempo map and rounds conservatively so the full 80 ms gap is retained.
+- Does not move notes or tempos. If a positive sustain cannot remain, it becomes a tap.
+
+### Tests added
+
+- Chart reader difficulty filtering, Hard-only fallback, event-order-independent duplicate filtering, and Auto strum.
+- TRK writer round-trip through the existing reader.
+- Tick/seconds conversion across tempo changes.
+- Sustain correction lane isolation and minimum gap.
+- CLI end-to-end tests for reverse conversion and sustain correction in both conversion directions.
+
+### Remaining verification
+
+- Run GitHub Actions on the feature branch; inspect Ubuntu and Windows results for `go test ./...`, `go vet ./...`, `go build ./...`, and the Wails GUI build.
+- Review any failures and fix before opening/merging a PR.
+- Manually test both directions in the Windows GUI using non-copyrighted/synthetic charts and a few user-selected real files.
+- Confirm whether the user wants Clone Hero [Song] Offset mapped in a future iteration; current reverse behavior deliberately does not guess.
+
+
+## 24. Clone Hero open-note and modifier mapping — 2026-12-14
+
+The user confirmed that Clone Hero open notes should map to green notes, matching the convention used by early Guitar Hero games. In `internal/chartreader`, lane 7 is therefore converted to TRK lane 0. Clone Hero lanes 5 (forced-strum marker) and 6 (tap modifier) are ignored because all imported notes use Auto strum (0). The reader validates their tick and sustain fields before ignoring them. Tests cover open-note mapping and modifier filtering; `docs/CHART_READER.md` and README document the behavior.
+
+The reverse-conversion PR remains open and unmerged. Re-run CI after this parser and documentation update, then test the user's real chart again on Windows.
+
+
+## 25. Save reverse conversions directly to Chiptune Champion custom tracks — 2026-12-15
+
+The Windows GUI saves Clone Hero-to-TRK conversions under the current user's `%LOCALAPPDATA%\ChiptuneChampion\custom_tracks` directory. The user enters only a track name; the application replaces spaces with underscores, appends `.trk` when missing, creates a subfolder named after the normalized track name, and saves the file inside it with the same name (for example, `custom_tracks\My_Song\My_Song.trk`). After a successful GUI conversion, Windows Explorer opens the newly created song folder. Existing files are never overwritten. The GUI displays the resolved root destination folder. The CLI continues to require an explicit `-out` path.
+
+The helper resolves the path from the `LOCALAPPDATA` environment variable, not a hard-coded username. Tests cover root path resolution, missing environment variable, normalized matching folder/file names, invalid names, and overwrite protection.

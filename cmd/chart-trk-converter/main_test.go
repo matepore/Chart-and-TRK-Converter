@@ -9,6 +9,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/matepore/Chart-and-TRK-Converter/internal/trk"
 )
 
 func testGrid(width, height int, values []float64) string {
@@ -191,5 +193,97 @@ func TestSameExistingFileDetectsHardLinkAliases(t *testing.T) {
 	}
 	if !sameExistingFile(first, second) {
 		t.Fatal("hard-link aliases should be detected as the same file")
+	}
+}
+
+
+func TestRunConvertsChartToTRKEndToEnd(t *testing.T) {
+	dir := t.TempDir()
+	input := filepath.Join(dir, "source.chart")
+	output := filepath.Join(dir, "result.trk")
+	source := `[Song]
+{
+  Resolution = 192
+  Offset = 0
+}
+[SyncTrack]
+{
+  0 = TS 4
+  0 = B 120000
+  384 = B 60000
+}
+[ExpertSingle]
+{
+  192 = N 2 96
+}
+`
+	if err := os.WriteFile(input, []byte(source), 0600); err != nil { t.Fatal(err) }
+	var stdout, stderr bytes.Buffer
+	code := run([]string{"-direction", "chart-to-trk", "-in", input, "-out", output}, &stdout, &stderr)
+	if code != 0 { t.Fatalf("exit code = %d, stderr = %s", code, stderr.String()) }
+	data, err := os.ReadFile(output)
+	if err != nil { t.Fatal(err) }
+	parsed, err := trk.Parse(bytes.NewReader(data))
+	if err != nil { t.Fatal(err) }
+	if len(parsed.BPMChanges) != 2 || parsed.BPMChanges[1].Time != 1 { t.Fatalf("BPM markers = %#v", parsed.BPMChanges) }
+	notes := parsed.Difficulties[trk.Expert]
+	if len(notes) != 1 || notes[0].Lane != 2 || notes[0].Strum != 0 { t.Fatalf("Expert notes = %#v", notes) }
+	if notes[0].Time != .5 || notes[0].Sustain != .25 { t.Fatalf("note timing = %#v", notes[0]) }
+	if !strings.Contains(stdout.String(), "Converted") { t.Fatalf("missing success message: %s", stdout.String()) }
+}
+
+func TestRunChartToTRKCanFixOverlappingSustains(t *testing.T) {
+	dir := t.TempDir()
+	input := filepath.Join(dir, "source.chart")
+	output := filepath.Join(dir, "result.trk")
+	source := `[Song]
+{
+  Resolution = 192
+}
+[SyncTrack]
+{
+  0 = B 120000
+}
+[ExpertSingle]
+{
+  0 = N 1 384
+  192 = N 1 0
+}
+`
+	if err := os.WriteFile(input, []byte(source), 0600); err != nil { t.Fatal(err) }
+	var stdout, stderr bytes.Buffer
+	args := []string{"-direction", "chart-to-trk", "-in", input, "-out", output, "-fix-overlapping-sustains"}
+	if code := run(args, &stdout, &stderr); code != 0 { t.Fatalf("exit code = %d, stderr = %s", code, stderr.String()) }
+	data, err := os.ReadFile(output)
+	if err != nil { t.Fatal(err) }
+	parsed, err := trk.Parse(bytes.NewReader(data))
+	if err != nil { t.Fatal(err) }
+	notes := parsed.Difficulties[trk.Expert]
+	if len(notes) != 2 { t.Fatalf("notes = %#v", notes) }
+	if notes[0].Sustain >= .5 { t.Fatalf("sustain was not shortened: %#v", notes[0]) }
+	gap := notes[1].Time - (notes[0].Time + notes[0].Sustain)
+	if gap < .080-1e-9 { t.Fatalf("gap = %.9f seconds, want at least 0.08", gap) }
+}
+
+
+func TestRunTRKToChartCanFixOverlappingSustains(t *testing.T) {
+	dir := t.TempDir()
+	input := filepath.Join(dir, "source.trk")
+	output := filepath.Join(dir, "result.chart")
+	bpm := testGrid(2, 1, []float64{0, 120})
+	notes := testGrid(3, 4, []float64{
+		-1, -1, -1, -1,
+		0, 1, 1, 0,
+		0.5, 1, 0, 0,
+	})
+	raw := fmt.Sprintf("[Track]\nbpm=\"%s\"\nexpert=\"%s\"\n", bpm, notes)
+	if err := os.WriteFile(input, []byte(raw), 0600); err != nil { t.Fatal(err) }
+	var stdout, stderr bytes.Buffer
+	args := []string{"-in", input, "-out", output, "-name", "Song", "-artist", "Artist", "-charter", "Charter", "-fix-overlapping-sustains"}
+	if code := run(args, &stdout, &stderr); code != 0 { t.Fatalf("exit code = %d, stderr = %s", code, stderr.String()) }
+	data, err := os.ReadFile(output)
+	if err != nil { t.Fatal(err) }
+	if !strings.Contains(string(data), "0 = N 1 161") {
+		t.Fatalf("forward conversion did not shorten the sustain to leave an 80 ms gap:\n%s", data)
 	}
 }

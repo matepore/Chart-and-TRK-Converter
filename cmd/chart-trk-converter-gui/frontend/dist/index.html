@@ -11,22 +11,40 @@
   <main class="shell">
     <header class="header">
       <div class="brand-mark">CT</div>
-      <div><h1>Chart &amp; TRK Converter</h1><p>Convert Chiptune Champion tracks for Clone Hero</p></div>
+      <div><h1>Chart &amp; TRK Converter</h1><p>Convert between Chiptune Champion and Clone Hero charts</p></div>
     </header>
     <section class="panel">
+      <h2>Conversion direction</h2>
+      <div class="mode-switch">
+        <label><input type="radio" name="direction" value="trk-to-chart" checked> TRK to Clone Hero</label>
+        <label><input type="radio" name="direction" value="chart-to-trk"> Clone Hero to TRK</label>
+      </div>
+    </section>
+    <section class="panel">
       <h2>Source</h2>
-      <label for="trkPath">Chiptune Champion track (.trk) <span class="required">*</span></label>
-      <div class="file-row"><input id="trkPath" type="text" readonly placeholder="Choose a .trk file"><button class="secondary" id="browseTRK" type="button">Browse</button></div>
+      <div id="trkSource">
+        <label for="trkPath">Chiptune Champion track (.trk) <span class="required">*</span></label>
+        <div class="file-row"><input id="trkPath" type="text" readonly placeholder="Choose a .trk file"><button class="secondary" id="browseTRK" type="button">Browse</button></div>
+      </div>
+      <div id="chartSource" class="hidden">
+        <label for="chartPath">Clone Hero chart (.chart) <span class="required">*</span></label>
+        <div class="file-row"><input id="chartPath" type="text" readonly placeholder="Choose a .chart file"><button class="secondary" id="browseChart" type="button">Browse</button></div>
+      </div>
     </section>
     <section class="panel">
       <h2>Output</h2>
-      <div class="mode-switch">
+      <div class="mode-switch" id="outputModeSwitch">
         <label><input type="radio" name="mode" value="chart" checked> Chart file only</label>
-        <label><input type="radio" name="mode" value="song"> Complete song folder</label>
+        <label id="songModeLabel"><input type="radio" name="mode" value="song"> Complete song folder</label>
       </div>
       <div id="chartOutput">
         <label for="outputPath">Output .chart file <span class="required">*</span></label>
         <div class="file-row"><input id="outputPath" type="text" readonly placeholder="Choose where to save notes.chart"><button class="secondary" id="browseOutput" type="button">Browse</button></div>
+      </div>
+      <div id="trkOutput" class="hidden">
+        <label for="trkFileName">Output track filename <span class="required">*</span></label>
+        <input id="trkFileName" type="text" placeholder="My_Custom_Track">
+        <p class="hint">Saved automatically to <code id="customTracksDirectory">the Chiptune Champion custom_tracks folder</code>. Spaces are replaced with underscores and .trk is added automatically.</p>
       </div>
       <div id="songOutput" class="hidden">
         <label for="audioPath">Song audio file <span class="required">*</span></label>
@@ -36,7 +54,7 @@
         <p class="hint">A folder named "Artist - Song Name (Charter)" will contain notes.chart, song.ini and a copy of the original audio.</p>
       </div>
     </section>
-    <section class="panel">
+    <section class="panel" id="songInfo">
       <h2>Song information</h2>
       <div class="grid">
         <div><label for="name">Song name <span class="required">*</span></label><input id="name" type="text" placeholder="Song name"></div>
@@ -59,10 +77,11 @@
     <section class="panel">
       <h2>Timing</h2>
       <div class="timing-row">
-        <label class="check"><input id="autoOffset" type="checkbox"> Use experimental automatic offset</label>
-        <div class="offset-field"><label for="offset">Manual offset (seconds)</label><input id="offset" type="number" step="any" value="0"></div>
+        <label class="check" id="autoOffsetRow"><input id="autoOffset" type="checkbox"> Use experimental automatic offset</label>
+        <div class="offset-field" id="manualOffsetField"><label for="offset">Manual offset (seconds)</label><input id="offset" type="number" step="any" value="0"></div>
       </div>
-      <p class="hint">Automatic offset uses the first stored TRK BPM marker. It is experimental; the default offset is zero.</p>
+      <p class="hint" id="offsetHint">Automatic offset uses the first stored TRK BPM marker. It is experimental; the default offset is zero.</p>
+      <label class="check"><input id="fixSustains" type="checkbox"> Fix Overlapping Sustains (leave an 80 ms gap before the next note in the same lane)</label>
     </section>
     <footer class="actions"><div id="status" class="status" role="status">Ready.</div><button id="convert" class="primary" type="button">Convert</button></footer>
   </main>

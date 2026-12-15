@@ -1,13 +1,15 @@
 # Chart and TRK Converter
 
-A Windows x64 application suite for converting Chiptune Champion version 601 `.trk` files into Clone Hero songs, with both a command-line interface and a graphical desktop application.
+A Windows x64 application suite for converting between Chiptune Champion version 601 `.trk` files and Clone Hero `.chart` files, with both a command-line interface and a graphical desktop application.
 
 ## Current capabilities
 
-- Convert a TRK file into a Clone Hero `.chart`.
+- Convert a Chiptune Champion `.trk` file into a Clone Hero `.chart`.
+- Convert a Clone Hero `.chart` file into a Chiptune Champion version-601 `.trk` file.
+- Optionally fix overlapping sustains in either direction, leaving at least 80 ms before the next note in the same lane.
 - Export a complete song folder containing `notes.chart`, `song.ini`, and the selected audio copied byte-for-byte as `song.<original extension>`.
 - Name the output folder `Artist - Song Name (Charter)`, with the charter credit in parentheses at the end.
-- Require song name, artist, and charter.
+- Require song name, artist, and charter for TRK-to-CHART export; reverse conversion does not require song metadata.
 - Accept optional Clone Hero song metadata: album, genre, year, song length, guitar difficulty, preview start time, and icon.
 - Preserve the original audio format and extension; the tool does not transcode audio.
 
@@ -70,6 +72,26 @@ Optional fields are omitted when not supplied. Numeric fields (`song-length`, `d
 chart-trk-converter.exe -in "song.trk" -out "notes.chart" -name "Song Name" -artist "Artist" -charter "Charter"
 ```
 
+## Convert a .chart file to .trk
+
+```powershell
+chart-trk-converter.exe -direction chart-to-trk -in "notes.chart" -out "song.trk"
+```
+
+The reverse converter reads guitar Single sections and the SyncTrack tempo map. It converts chart ticks to elapsed seconds across tempo changes and writes a version-601 TRK file. Clone Hero open notes are mapped to the green fret; forced-strum and tap modifier markers are ignored because imported notes use Auto strum. The Clone Hero `[Song] Offset` is not applied to note or BPM timestamps because its mapping to Chiptune Champion's editor offset has not been validated. The reverse direction does not create an audio file or song package.
+
+In the Windows GUI, reverse conversions are saved automatically to the current user's Chiptune Champion custom-track folder:
+
+```text
+%LOCALAPPDATA%\ChiptuneChampion\custom_tracks\Track_Name\Track_Name.trk
+```
+
+On a typical Windows installation, `%LOCALAPPDATA%\ChiptuneChampion\custom_tracks` resolves to `C:\Users\<WindowsUser>\AppData\Local\ChiptuneChampion\custom_tracks`. Enter only the track name in the GUI; the application replaces spaces with underscores, adds the `.trk` extension when omitted, creates a subfolder with that normalized name, and saves the `.trk` file inside it using the same name. After a successful GUI conversion, Windows Explorer opens the newly created song folder. Existing files are never overwritten. The CLI continues to use the explicit `-out` path.
+
+## Optional sustain correction
+
+Both conversion directions support `-fix-overlapping-sustains`. It shortens a sustain when necessary so that it ends at least 80 ms before the next note in the same lane and difficulty. Notes in other lanes are unaffected. The option is disabled by default; without it, sustain durations are preserved.
+
 ## Timing options
 
 - `-offset SECONDS`: explicit Clone Hero `[Song]` Offset; defaults to zero.
@@ -119,7 +141,7 @@ wails build -platform windows/amd64 -webview2 embed -clean
 
 The executable is written to `cmd/chart-trk-converter-gui/build/bin/Chart-and-TRK-Converter-GUI.exe`.
 
-The GUI currently supports TRK-to-CHART conversion. Reverse .chart-to-.trk conversion is a planned future direction and is not implemented yet.
+The GUI supports both TRK-to-CHART and CHART-to-TRK conversion, with a shared optional sustain-correction toggle.
 
 ## Development
 
@@ -154,6 +176,7 @@ A Git tag beginning with `v` (for example, `v1.0.0`) triggers the release workfl
 - [Project context and handoff notes](Project_Context.md)
 - [TRK format research](docs/TRK_FORMAT.md)
 - [Intermediate chart model and conversion](docs/INTERMEDIATE_MODEL.md)
+- [Clone Hero chart reader](docs/CHART_READER.md)
 - [Clone Hero chart writer](docs/CHART_WRITER.md)
 
 ## Disclaimer

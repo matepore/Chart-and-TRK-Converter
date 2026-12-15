@@ -36,3 +36,16 @@ The conversion layer rejects nil source tracks, missing tempo events, invalid no
 - Validate the musical origin and audio offset policy through controlled Clone Hero playback.
 - Validate source strum modes before mapping them to Clone Hero note modifiers.
 - Test generated charts against a broader range of real TRK files and Clone Hero versions.
+
+
+## Reverse conversion
+
+The `internal/chartreader` package maps Clone Hero ticks and BPM events into this model. `internal/timing.TickTempoMap` performs the inverse piecewise-tempo calculation from ticks to elapsed seconds. The TRK writer maps BPM marker ticks and note start/end ticks independently, preserving sustain duration across tempo changes.
+
+The reverse reader maps Easy to Rookie, Medium to Medium, and Expert to Expert. Hard is ignored unless it is the only difficulty containing notes, in which case it is used as Expert. Empty difficulties and Easy/Medium note sets identical to Expert are omitted. Difficulty equality compares normalized `tick`, `lane`, and `sustainTicks` values, independent of source event order. All imported notes use Auto strum (0).
+
+The Clone Hero `[Song] Offset` is retained as source metadata but is not applied to event timestamps or written as the TRK editor's pixel offset; the semantic mapping between these fields has not been validated.
+
+## Optional sustain correction
+
+`convert.FixOverlappingSustains` is shared by both conversion directions. When requested, it shortens a sustain so its endpoint is at least 80 ms before the next note in the same lane and difficulty. It does not move notes or tempo markers. If no positive sustain can remain while preserving the full gap, the note becomes a tap. The correction is opt-in and disabled by default.

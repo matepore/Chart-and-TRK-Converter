@@ -130,3 +130,13 @@ This layout explains the two grid shapes used by the editor:
 - The BPM grid has width 2 and variable height. Its first column contains all marker times; its second column contains the corresponding BPM values.
 
 The reader currently targets version 601 and rejects unknown cell tags, dimensions that do not match the expected grid shape, and truncated or trailing payload bytes. Other serialization versions require separate investigation before support is added.
+
+
+## Version-601 writer
+
+The reverse converter writes the same version-601 layout described above:
+- BPM grid: width 2, height equal to the number of tempo markers. Column 0 stores elapsed seconds; column 1 stores BPM.
+- Note grids: height 4, width equal to the number of notes plus the sentinel column. Column 0 is initialized to `[-1, -1, -1, -1]`; subsequent columns store note time, lane, sustain seconds, and strum mode.
+- Empty difficulty grids are omitted from the INI section.
+- Imported Clone Hero notes are written with strum mode `0` (Auto).
+- The writer does not emit the editor pixel `offset` key because Clone Hero's `[Song] Offset` has no validated mapping to that field.
