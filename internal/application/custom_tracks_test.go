@@ -1,0 +1,58 @@
+package application
+
+import (
+	"os"
+	"path/filepath"
+	"testing"
+)
+
+func TestCustomTracksDirectoryUsesLocalAppData(t *testing.T) {
+	root := t.TempDir()
+	t.Setenv("LOCALAPPDATA", root)
+	got, err := CustomTracksDirectory()
+	if err != nil { t.Fatal(err) }
+	want := filepath.Join(root, "ChiptuneChampion", "custom_tracks")
+	if got != want { t.Fatalf("directory = %q, want %q", got, want) }
+}
+
+func TestCustomTracksDirectoryRequiresLocalAppData(t *testing.T) {
+	t.Setenv("LOCALAPPDATA", "")
+	if _, err := CustomTracksDirectory(); err == nil { t.Fatal("expected missing LOCALAPPDATA error") }
+}
+
+func TestCustomTrackOutputPathNormalizesFilename(t *testing.T) {
+	root := t.TempDir()
+	t.Setenv("LOCALAPPDATA", root)
+	got, err := CustomTrackOutputPath("My Custom Song")
+	if err != nil { t.Fatal(err) }
+	want := filepath.Join(root, "ChiptuneChampion", "custom_tracks", "My_Custom_Song.trk")
+	if got != want { t.Fatalf("path = %q, want %q", got, want) }
+}
+
+func TestCustomTrackOutputPathAcceptsTRKExtensionCaseInsensitively(t *testing.T) {
+	t.Setenv("LOCALAPPDATA", t.TempDir())
+	got, err := CustomTrackOutputPath("My Song.TRK")
+	if err != nil { t.Fatal(err) }
+	if filepath.Base(got) != "My_Song.TRK" { t.Fatalf("filename = %q", filepath.Base(got)) }
+}
+
+func TestCustomTrackOutputPathRejectsInvalidNames(t *testing.T) {
+	t.Setenv("LOCALAPPDATA", t.TempDir())
+	for _, name := range []string{"", "../outside", `folder\song`, "bad:name", "song.chart", "CON"} {
+		if _, err := CustomTrackOutputPath(name); err == nil { t.Errorf("CustomTrackOutputPath(%q) succeeded; want error", name) }
+	}
+}
+
+func TestConvertChartToCustomTracksDoesNotOverwrite(t *testing.T) {
+	root := t.TempDir()
+	t.Setenv("LOCALAPPDATA", root)
+	path, err := CustomTrackOutputPath("Existing Track")
+	if err != nil { t.Fatal(err) }
+	if err := os.MkdirAll(filepath.Dir(path), 0755); err != nil { t.Fatal(err) }
+	if err := os.WriteFile(path, []byte("keep me"), 0644); err != nil { t.Fatal(err) }
+	_, err = ConvertChartToCustomTracks(ReverseRequest{}, "Existing Track")
+	if err == nil { t.Fatal("expected existing destination to be rejected") }
+	content, readErr := os.ReadFile(path)
+	if readErr != nil { t.Fatal(readErr) }
+	if string(content) != "keep me" { t.Fatalf("existing file was modified: %q", content) }
+}
