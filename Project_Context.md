@@ -1,8 +1,8 @@
 # Project Context — Chart and TRK Converter
 
-Last updated: 2026-12-14
+Last updated: 2026-12-15
 
-> Current status (2026-12-14): the CLI and Wails v2 Windows GUI are implemented on `main` after merging `feature/wails-gui`. Both use the shared `internal/application` service. CI run #96 passed on Ubuntu and Windows, including Windows x64 CLI and GUI builds and separate artifacts. The user also manually tested the GUI successfully. The first tagged ZIP packaging/release run has not yet been performed. The experimental first-marker offset remains opt-in.
+> Current status (2026-12-15): the CLI and Wails v2 Windows GUI support both TRK-to-CHART and CHART-to-TRK conversion on `main`. PR #3 (`feature/chart-to-trk-conversion`) was squash-merged as `6d50e2addc634f0f7197d719a9512097d584ec3e`. Post-merge CI run #197 passed on Ubuntu and Windows, including tests, static analysis, package builds, and Windows x64 CLI/GUI builds. The user manually tested the reverse conversion using a real Clone Hero chart. The first tagged release, `v1.0.0`, was published successfully; the release workflow built and packaged both Windows executables, generated SHA-256 checksums, and published all three assets. The experimental first-marker offset remains opt-in.
 
 This file is the handoff document for continuing development in another chat or development session. Update it in every project commit that changes code, tests, build configuration, or project decisions. Keep it factual: distinguish implemented behavior, verified results, assumptions, and open questions.
 
@@ -479,7 +479,7 @@ The `feature/wails-gui` branch contains the first Windows GUI implementation and
 
 ## 23. Bidirectional conversion and optional sustain correction — 2026-12-14
 
-Development branch: `feature/chart-to-trk-conversion`, based on the current `main` head `b8660d295363986e987161f8f887ef0a19cf344f`. Work is in progress; do not describe this branch as validated or merged until its CI and manual Windows tests pass.
+Implemented on `feature/chart-to-trk-conversion`, based on `main` at `b8660d295363986e987161f8f887ef0a19cf344f`, and merged into `main` through PR #3. The squash merge commit is `6d50e2addc634f0f7197d719a9512097d584ec3e`.
 
 ### Reverse conversion
 
@@ -516,19 +516,19 @@ Difficulty policy:
 - Sustain correction lane isolation and minimum gap.
 - CLI end-to-end tests for reverse conversion and sustain correction in both conversion directions.
 
-### Remaining verification
+### Verification
 
-- Run GitHub Actions on the feature branch; inspect Ubuntu and Windows results for `go test ./...`, `go vet ./...`, `go build ./...`, and the Wails GUI build.
-- Review any failures and fix before opening/merging a PR.
-- Manually test both directions in the Windows GUI using non-copyrighted/synthetic charts and a few user-selected real files.
-- Confirm whether the user wants Clone Hero [Song] Offset mapped in a future iteration; current reverse behavior deliberately does not guess.
+- PR #3 passed GitHub Actions run #196 on Ubuntu and Windows. The Windows job passed tests, static analysis, package compilation, and both x64 executable builds.
+- After merge, CI run #197 passed on Ubuntu and Windows for commit `6d50e2addc634f0f7197d719a9512097d584ec3e`.
+- The user tested the conversion against a real Clone Hero chart and confirmed it worked.
+- Clone Hero `[Song] Offset` is intentionally not mapped to TRK timestamps or editor offset; this relationship remains unvalidated.
 
 
 ## 24. Clone Hero open-note and modifier mapping — 2026-12-14
 
 The user confirmed that Clone Hero open notes should map to green notes, matching the convention used by early Guitar Hero games. In `internal/chartreader`, lane 7 is therefore converted to TRK lane 0. Clone Hero lanes 5 (forced-strum marker) and 6 (tap modifier) are ignored because all imported notes use Auto strum (0). The reader validates their tick and sustain fields before ignoring them. Tests cover open-note mapping and modifier filtering; `docs/CHART_READER.md` and README document the behavior.
 
-The reverse-conversion PR remains open and unmerged. Re-run CI after this parser and documentation update, then test the user's real chart again on Windows.
+This parser behavior was included in PR #3, which was squash-merged into `main` as `6d50e2addc634f0f7197d719a9512097d584ec3e`. PR CI run #196 and post-merge CI run #197 both passed. The user confirmed that conversion of the real chart succeeded.
 
 
 ## 25. Save reverse conversions directly to Chiptune Champion custom tracks — 2026-12-15

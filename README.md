@@ -165,11 +165,11 @@ Build a standalone Windows x64 executable:
 GOOS=windows GOARCH=amd64 go build -trimpath -ldflags="-s -w" -o chart-trk-converter.exe ./cmd/chart-trk-converter
 ```
 
-GitHub Actions tests and analyzes the project on Ubuntu and Windows. The Windows job uploads the CLI and GUI executables as two separate artifacts. The latest verified CI run is [run #96](https://github.com/matepore/Chart-and-TRK-Converter/actions/runs/49174307917), which passed on Ubuntu and Windows for commit `d6ad4ce4916ef9c32ad11025baf93b14dc09561b`. A tagged release publishes two separate ZIP downloads, one containing only the CLI executable and one containing only the GUI executable, with SHA-256 checksums.
+GitHub Actions tests and analyzes the project on Ubuntu and Windows. The Windows job uploads the CLI and GUI executables as two separate artifacts. The latest verified CI run is [run #197](https://github.com/matepore/Chart-and-TRK-Converter/actions/runs/49462863713), which passed on Ubuntu and Windows for the merged reverse-conversion commit `6d50e2addc634f0f7197d719a9512097d584ec3e`. A tagged release publishes two separate ZIP downloads, one containing only the CLI executable and one containing only the GUI executable, with SHA-256 checksums.
 
 ## Downloading a release
 
-A Git tag beginning with `v` (for example, `v1.0.0`) triggers the release workflow. It runs the tests, builds the CLI and GUI executables, packages them separately as `Chart-and-TRK-Converter-CLI-windows-x64.zip` and `Chart-and-TRK-Converter-GUI-windows-x64.zip`, calculates `SHA256SUMS.txt`, and publishes the two ZIP downloads and checksums in a GitHub Release. No GitHub Release has been published by this workflow yet. The CI build has verified both Windows executables and their separate workflow artifacts; the tagged ZIP packaging and publication path still need a first release run.
+A Git tag beginning with `v` (for example, `v1.0.0`) triggers the release workflow. It runs the tests, builds the CLI and GUI executables, packages them separately as `Chart-and-TRK-Converter-CLI-windows-x64.zip` and `Chart-and-TRK-Converter-GUI-windows-x64.zip`, calculates `SHA256SUMS.txt`, and publishes the two ZIP downloads and checksums in a GitHub Release. The first tagged release, `v1.0.0`, was successfully published by this workflow. It contains separate CLI and GUI ZIP downloads plus `SHA256SUMS.txt`. The tagged build, packaging, checksum generation, and GitHub Release publication steps all completed successfully.
 
 ## Documentation
 
