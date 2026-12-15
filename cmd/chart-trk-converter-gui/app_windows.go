@@ -77,5 +77,3 @@ func (a *App) OpenCustomTrackFolder(fileName string) error {
 	}
 	return nil
 }
-
-}
