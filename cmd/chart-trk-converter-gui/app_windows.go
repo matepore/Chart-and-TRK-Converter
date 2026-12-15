@@ -4,6 +4,9 @@ package main
 
 import (
 	"context"
+	"fmt"
+	"os/exec"
+	"path/filepath"
 
 	"github.com/matepore/Chart-and-TRK-Converter/internal/application"
 	"github.com/wailsapp/wails/v2/pkg/runtime"
@@ -60,4 +63,17 @@ func (a *App) CustomTracksDirectory() (string, error) {
 
 func (a *App) ConvertReverseToCustomTracks(request application.ReverseRequest, fileName string) (application.Result, error) {
 	return application.ConvertChartToCustomTracks(request, fileName)
+// OpenCustomTrackFolder opens the folder containing the generated TRK file in Windows Explorer.
+func (a *App) OpenCustomTrackFolder(fileName string) error {
+	outputPath, err := application.CustomTrackOutputPath(fileName)
+	if err != nil {
+		return err
+	}
+	folder := filepath.Dir(outputPath)
+	if err := exec.Command("explorer.exe", folder).Start(); err != nil {
+		return fmt.Errorf("open custom track folder %q: %w", folder, err)
+	}
+	return nil
+}
+
 }
