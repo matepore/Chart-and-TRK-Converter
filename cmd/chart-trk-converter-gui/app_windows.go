@@ -62,6 +62,10 @@ func (a *App) Convert(request application.Request) (application.Result, error) {
 	return application.ConvertTRKToChart(request)
 }
 
-func (a *App) ConvertReverse(request application.ReverseRequest) (application.Result, error) {
-	return application.ConvertChartToTRK(request)
+func (a *App) CustomTracksDirectory() (string, error) {
+	return application.CustomTracksDirectory()
+}
+
+func (a *App) ConvertReverseToCustomTracks(request application.ReverseRequest, fileName string) (application.Result, error) {
+	return application.ConvertChartToCustomTracks(request, fileName)
 }
